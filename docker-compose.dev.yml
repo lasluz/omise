@@ -1,0 +1,23 @@
+# Local dev database only — production uses a per-client managed Postgres.
+# Port 5442 on purpose: 5432 is the system default and 5433 is taken by the
+# platru dev loop on this machine.
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: omise-postgres
+    ports:
+      - "5442:5432"
+    environment:
+      POSTGRES_USER: omise
+      POSTGRES_PASSWORD: omise
+      POSTGRES_DB: omise_commerce
+    volumes:
+      - omise_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U omise -d omise_commerce"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  omise_pgdata:

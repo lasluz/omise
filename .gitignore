@@ -1,0 +1,27 @@
+# deps
+node_modules/
+
+# yarn 4 (zero-install disabled — keep releases, drop caches)
+.yarn/*
+!.yarn/releases
+!.yarn/patches
+!.yarn/plugins
+.pnp.*
+
+# env — never commit real values; each app ships a .env.example instead
+.env
+.env.*
+!.env.example
+
+# builds
+dist/
+.next/
+.medusa/
+build/
+
+# tooling
+*.log
+.DS_Store
+coverage/
+playwright-report/
+test-results/
