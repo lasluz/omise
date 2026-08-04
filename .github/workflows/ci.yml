@@ -1,0 +1,75 @@
+# CI shape borrowed from platru's hard-won lessons: the build job is blocking
+# (a green suite with a broken build once shipped 4 days of dead deploys), and
+# node_modules is never cached — only yarn's download cache.
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  typecheck-and-build:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: omise
+          POSTGRES_PASSWORD: omise
+          POSTGRES_DB: omise_commerce
+        ports: ["5442:5432"]
+        options: >-
+          --health-cmd "pg_isready -U omise -d omise_commerce"
+          --health-interval 5s --health-timeout 3s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: yarn
+      - run: corepack enable
+      - run: yarn install --immutable
+      - run: yarn typecheck
+      - name: build commerce
+        run: yarn workspace @omise/commerce run build
+        env:
+          DATABASE_URL: postgres://omise:omise@localhost:5442/omise_commerce
+      - name: build storefront
+        run: yarn workspace @omise/storefront run build
+        env:
+          NODE_OPTIONS: --max-old-space-size=8192
+          MEDUSA_BACKEND_URL: http://localhost:9000
+          MEDUSA_PUBLISHABLE_KEY: pk_ci_placeholder
+          STOREFRONT_BRAND: omise-demo
+
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: omise
+          POSTGRES_PASSWORD: omise
+          POSTGRES_DB: omise_test
+        ports: ["5442:5432"]
+        options: >-
+          --health-cmd "pg_isready -U omise -d omise_test"
+          --health-interval 5s --health-timeout 3s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: yarn
+      - run: corepack enable
+      - run: yarn install --immutable
+      - name: unit tests
+        run: yarn workspace @omise/commerce run test:unit
+        env:
+          DATABASE_URL: postgres://omise:omise@localhost:5442/omise_test
