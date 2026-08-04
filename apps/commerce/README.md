@@ -22,6 +22,17 @@ No Redis in development — Medusa logs that it falls back to in-memory event
 bus and workflow engine. That is deliberate; the production Redis decision is
 a separate ADR that must exist before real orders are accepted.
 
+## Tests
+
+```bash
+DB_USERNAME=omise DB_PASSWORD=omise DB_HOST=localhost DB_PORT=5442 yarn test
+```
+
+Integration tests boot the full app against throwaway databases the runner
+creates on that Postgres server (`integration-tests/http/`). Stripe
+payment-state tests (webhook idempotency, failed payment) are pending Stripe
+test credentials — see docs/adr/0001.
+
 ## Extension points used here
 
 - `src/modules/` — custom modules (never patch `@medusajs/*` packages)

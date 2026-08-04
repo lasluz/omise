@@ -69,7 +69,12 @@ jobs:
           cache: yarn
       - run: corepack enable
       - run: yarn install --immutable
-      - name: unit tests
-        run: yarn workspace @omise/commerce run test:unit
+      - name: integration tests
+        # medusaIntegrationTestRunner provisions throwaway databases on this
+        # server from the DB_* vars.
+        run: yarn workspace @omise/commerce run test
         env:
-          DATABASE_URL: postgres://omise:omise@localhost:5442/omise_test
+          DB_USERNAME: omise
+          DB_PASSWORD: omise
+          DB_HOST: localhost
+          DB_PORT: "5442"
