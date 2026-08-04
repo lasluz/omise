@@ -17,6 +17,9 @@ module.exports = defineConfig({
     {
       resolve: "./src/modules/made-to-order",
     },
+    {
+      resolve: "./src/modules/price-history",
+    },
     // Stripe registers only when keys exist so the repo boots with zero
     // secrets; pp_system_default always remains for dev flows. TEST keys only
     // during development — the merchant account (and its live keys) belongs

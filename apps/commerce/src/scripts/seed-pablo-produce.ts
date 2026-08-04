@@ -198,10 +198,15 @@ export default async function seedPabloProduce({ container }: ExecArgs) {
   })
 
   // ---- Customer groups (one per non-default tier) ---------------------------
+  // metadata.price_tier is the machine-readable tier id: the order-placed
+  // subscriber and the price-audit trail attribute by it, never by name.
   logger.info("Creating customer groups REGULAR / SPECIAL...")
   const { result: groups } = await createCustomerGroupsWorkflow(container).run({
     input: {
-      customersData: [{ name: TIERS.REGULAR }, { name: TIERS.SPECIAL }],
+      customersData: [
+        { name: TIERS.REGULAR, metadata: { price_tier: "REGULAR" } },
+        { name: TIERS.SPECIAL, metadata: { price_tier: "SPECIAL" } },
+      ],
     },
   })
   const regularGroup = groups.find((g) => g.name === TIERS.REGULAR)!

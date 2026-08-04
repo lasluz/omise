@@ -4,10 +4,13 @@ status: in-progress
 
 # Pablo — produce vertical slice (Costa Rica)
 
-Status: **P1 shipped** (CR groundwork + tier pricing proven live) ·
-P2 price-history [todo] · P3 storefront es/checkout-1-pantalla [todo] ·
-P4 tests+ADR-0002 [todo]. Brief: `pablo-costa-rica-produce-dev-agent-prompt.md`
-(Downloads); questions for the client: `sales/clients/pablo/discovery.md`.
+Status: **P1 + P2A shipped** (CR groundwork + tier pricing proven live;
+historical price integrity, applied-tier snapshot, price audit, single-tier
+guard — see `docs/adr/0002-pablo-price-integrity.md`) ·
+P2B pantalla de precios de Pablo [todo] · P3 storefront es/checkout-1-pantalla
+[todo] · P4 ADR-0002-produce gate final [todo].
+Brief: `pablo-costa-rica-produce-dev-agent-prompt.md` (Downloads); questions
+for the client: `sales/clients/pablo/discovery.md`.
 
 ## Decision log
 
@@ -74,14 +77,38 @@ decision note per the playbook's CR research.
 - Test customers (password `pablo-test-2026`): `cliente-sin-grupo@test.cr`,
   `cliente-regular@test.cr` (REGULAR), `cliente-especial@test.cr` (SPECIAL).
 
+## P2A (shipped 2026-08-04) — price integrity, applied tier, audit
+
+Full detail + evidence in `docs/adr/0002-pablo-price-integrity.md`. Summary:
+
+- **Native snapshot verified at the DB level**: `order_line_item.unit_price`
+  (+ `raw_unit_price` BigNumber) with denormalized product/variant identity;
+  price A → order → price B flow proven live and in tests.
+- **Applied tier** frozen into `order.metadata` (applied_tier, group id,
+  price list id, is_guest_order) by the unified `order-placed` subscriber
+  (one subscriber for tier + review flag — separate ones raced on metadata).
+- **`price_history` module** + admin-boundary capture middleware — audits
+  native-Admin edits too (the P1 gap is CLOSED); captures serialized +
+  transient-retry so back-to-back edits don't drop rows.
+- **Single-tier guard** at both admin group-assignment routes (400 + Spanish
+  message). 2.18 repro: multi-group no longer kills price lists (old
+  medusa#11875) — cheapest wins instead; rule kept for determinism.
+- **Currency-aware review thresholds** (was flat 1000 across currencies —
+  flagged ₡2,600 ≈ $5 orders as high-value; now per-currency map).
+- Tests: `integration-tests/http/pablo-price-integrity.spec.ts` — 9 blocks
+  covering the brief's 10 mandatory cases, 9/9 green.
+- **Admin-native evaluation: insufficient for the weekly flow** (~16 steps /
+  3 surfaces per product, EUR/USD/CRC column risk, no 3-tier view, no
+  history UI) → recommendation is a dedicated Admin UI Route (product × tier
+  grid, CRC-only), deferred to P2B by the brief's own rule.
+
 ## Next phases
 
-- **P2**: applied-tier snapshot on order (subscriber, server-side only) +
-  `price-history` module (who/when/old/new/tier/variant) + a Pablo admin
-  page editing the three prices per product in one screen (writes history;
-  known gap: edits through the native Admin bypass history — documented).
+- **P2B**: Pablo's price screen — Admin UI Route: products × 3 tiers in one
+  CRC-only grid, inline edit through the existing admin routes (audit rides
+  along free), last-change info per cell from `price_change`.
 - **P3**: storefront Pablo mode — `verde` brand pinned to the CR region,
   Spanish copy, single-screen guest checkout (nombre/teléfono/dirección/
   notas), native `q=` search.
-- **P4**: the brief's 10 tests, ADR-0002 (12 gate questions), discovery doc
-  handed to Pablo.
+- **P4**: produce gate ADR (the brief's 12 questions), discovery doc handed
+  to Pablo.
