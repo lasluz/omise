@@ -30,11 +30,20 @@ async function setCartId(id: string): Promise<void> {
   })
 }
 
+/** Callable from server actions/route handlers only (cookie mutation). */
+export async function clearCartId(): Promise<void> {
+  const jar = await cookies()
+  jar.delete(CART_COOKIE)
+}
+
 export async function getCart(): Promise<HttpTypes.StoreCart | undefined> {
   const id = await getCartId()
   if (!id) return undefined
   try {
     const { cart } = await medusa.store.cart.retrieve(id, { fields: CART_FIELDS })
+    // A completed cart is an order now; server components can't clear the
+    // cookie, so filter here and let the next action overwrite it.
+    if (cart.completed_at) return undefined
     return cart
   } catch {
     // Stale cookie (cart purged / db reset) — treat as no cart rather than 500.
