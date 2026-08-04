@@ -1,0 +1,82 @@
+import "server-only"
+import { cookies } from "next/headers"
+import type { HttpTypes } from "@medusajs/types"
+import { medusa } from "./medusa"
+import { getRegion } from "./region"
+
+/**
+ * Cart state lives in Medusa; the storefront holds only the cart id in a
+ * cookie. Totals are never computed here — Medusa is authoritative (spike
+ * proof 4).
+ */
+
+const CART_COOKIE = "_omise_cart_id"
+
+/** Fields needed to render the cart with line items and authoritative totals. */
+const CART_FIELDS = "*items,*items.variant,*items.product"
+
+export async function getCartId(): Promise<string | undefined> {
+  const jar = await cookies()
+  return jar.get(CART_COOKIE)?.value
+}
+
+async function setCartId(id: string): Promise<void> {
+  const jar = await cookies()
+  jar.set(CART_COOKIE, id, {
+    httpOnly: true,
+    sameSite: "lax",
+    path: "/",
+    maxAge: 60 * 60 * 24 * 30,
+  })
+}
+
+export async function getCart(): Promise<HttpTypes.StoreCart | undefined> {
+  const id = await getCartId()
+  if (!id) return undefined
+  try {
+    const { cart } = await medusa.store.cart.retrieve(id, { fields: CART_FIELDS })
+    return cart
+  } catch {
+    // Stale cookie (cart purged / db reset) — treat as no cart rather than 500.
+    return undefined
+  }
+}
+
+export async function getOrCreateCart(): Promise<HttpTypes.StoreCart> {
+  const existing = await getCart()
+  if (existing) return existing
+  const region = await getRegion()
+  const { cart } = await medusa.store.cart.create({ region_id: region.id })
+  await setCartId(cart.id)
+  return cart
+}
+
+export async function addToCart(variantId: string, quantity = 1): Promise<HttpTypes.StoreCart> {
+  const cart = await getOrCreateCart()
+  const { cart: updated } = await medusa.store.cart.createLineItem(
+    cart.id,
+    { variant_id: variantId, quantity },
+    { fields: CART_FIELDS },
+  )
+  return updated
+}
+
+export async function updateLineItem(
+  lineId: string,
+  quantity: number,
+): Promise<HttpTypes.StoreCart | undefined> {
+  const id = await getCartId()
+  if (!id) return undefined
+  if (quantity <= 0) {
+    await medusa.store.cart.deleteLineItem(id, lineId)
+    const { cart } = await medusa.store.cart.retrieve(id, { fields: CART_FIELDS })
+    return cart
+  }
+  const { cart } = await medusa.store.cart.updateLineItem(
+    id,
+    lineId,
+    { quantity },
+    { fields: CART_FIELDS },
+  )
+  return cart
+}

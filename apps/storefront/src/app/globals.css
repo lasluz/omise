@@ -1,0 +1,8 @@
+@import "tailwindcss";
+
+/* Brand colors arrive as CSS variables set on <html> by the root layout from
+   the active StorefrontConfig — utilities below stay brand-agnostic. */
+@theme inline {
+  --color-brand: var(--brand-primary);
+  --color-brand-accent: var(--brand-accent);
+}
