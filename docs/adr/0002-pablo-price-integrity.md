@@ -125,6 +125,33 @@ captura existente porque escribe por las mismas rutas admin. **No se
 implementa en P2A** (regla del brief: primero demostrar insuficiencia —
 demostrada). Es el candidato natural a P2B.
 
+## Apéndice P2B — pantalla "Precios" (2026-08-04)
+
+La recomendación de la sección 5 se implementó como UI Route del Admin
+("Precios"): grilla producto×tier SOLO CRC, edición por fila, historial por
+variante. Decisiones nuevas:
+
+- **Atomicidad por composición de workflows**: `updateProducePricesWorkflow`
+  encadena `updateProductVariantsWorkflow` + `updatePriceListPricesWorkflow` +
+  `createPriceListPricesWorkflow` con `runAsStep` — cada core workflow trae
+  su compensación, así que un fallo revierte lo ya ejecutado. Nunca se
+  reporta éxito parcial.
+- **Seguridad por construcción**: el navegador envía solo `{household,
+  regular, special}` (zod `strict`); ids de precio/price list/price set y la
+  moneda se resuelven en el servidor. No hay id manipulable.
+- **Doble vía de auditoría, sin traslape**: la pantalla escribe `price_change`
+  directamente (diffs exactos, `changed: 0` si idéntico); el middleware de
+  P2A sigue cubriendo el Admin nativo. La ruta propia NO está en los matchers
+  del middleware.
+- **Replace-semantics del update de variante**: se reenvían TODOS los precios
+  base con solo el CRC modificado (probado: el precio base USD sobrevive).
+- Medición contra el Admin nativo: 3 superficies/~16 pasos → 1 superficie/~4
+  pasos, riesgo de moneda equivocada eliminado (solo existe CRC en la
+  pantalla). Detalle en la bitácora.
+- Gotcha de tests que costó una iteración: `medusaIntegrationTestRunner`
+  restaura el snapshot de DB antes de CADA test — los tests deben ser
+  autocontenidos.
+
 ## Preguntas de Pablo que tocan este ADR
 
 - Q4 (precio negociado por cliente) — cambiaría grupos→price lists 1:1 por

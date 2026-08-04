@@ -4,11 +4,10 @@ status: in-progress
 
 # Pablo — produce vertical slice (Costa Rica)
 
-Status: **P1 + P2A shipped** (CR groundwork + tier pricing proven live;
-historical price integrity, applied-tier snapshot, price audit, single-tier
-guard — see `docs/adr/0002-pablo-price-integrity.md`) ·
-P2B pantalla de precios de Pablo [todo] · P3 storefront es/checkout-1-pantalla
-[todo] · P4 ADR-0002-produce gate final [todo].
+Status: **P1 + P2A + P2B shipped** (CR groundwork + tier pricing proven live;
+price integrity/audit per `docs/adr/0002-pablo-price-integrity.md`; dedicated
+"Precios" admin screen) · P3 storefront es/checkout-1-pantalla [todo] ·
+P4 ADR gate final de produce [todo].
 Brief: `pablo-costa-rica-produce-dev-agent-prompt.md` (Downloads); questions
 for the client: `sales/clients/pablo/discovery.md`.
 
@@ -102,13 +101,49 @@ Full detail + evidence in `docs/adr/0002-pablo-price-integrity.md`. Summary:
   history UI) → recommendation is a dedicated Admin UI Route (product × tier
   grid, CRC-only), deferred to P2B by the brief's own rule.
 
+## P2B (shipped 2026-08-04) — pantalla "Precios"
+
+One Admin surface for Pablo's weekly flow. Architecture:
+
+- **UI Route** `src/admin/routes/precios/page.tsx` → sidebar "Precios":
+  CRC-only grid (producto / presentación / SKU / three tier prices / última
+  actualización), accent-insensitive search, edit Drawer (3 inputs), history
+  Drawer per variant. Provisional tier labels (Precio hogar/cliente/especial).
+- **Routes** (admin-authenticated): `GET /admin/produce-prices` (rows — only
+  variants with a CRC price; demo/foreign rows filtered),
+  `POST /admin/produce-prices/:variant_id` (body = exactly `{household,
+  regular, special}`, zod strict; price/list/set ids and currency resolved
+  SERVER-side, so manipulated ids are impossible by construction),
+  `GET .../history`.
+- **Atomicity**: `updateProducePricesWorkflow` composes core workflows via
+  `runAsStep` (variant update + price-list update + price-list create) — on
+  any failure, executed steps roll back via their native compensation; the
+  route reports full failure, never partial success.
+- **Audit**: the route writes `price_change` rows itself (exact diffs, actor,
+  `source: admin-api`); identical values are skipped (`changed: 0`). The P2A
+  middleware still covers native-Admin edits — two capture paths, no overlap.
+- **Medición** (objetivo del brief):
+
+  | | Admin nativo | Pantalla P2B |
+  |---|---|---|
+  | Superficies | 3 (Products + 2 Price Lists) | **1** |
+  | Pasos por producto (3 precios) | ~16 | **~4** (buscar → Editar → 3 montos → Guardar) |
+  | Riesgo moneda equivocada | alto (grilla EUR/USD/CRC) | **cero** (solo CRC existe) |
+  | Vista conjunta de tiers / historial | no / no | **sí / sí** |
+
+- **Instrucciones para Pablo**: Admin → "Precios" → buscar el producto →
+  Editar → escribir los tres montos en colones → Guardar. "Historial" muestra
+  quién cambió qué y cuándo. Los pedidos ya hechos nunca cambian de precio.
+- Tests: `pablo-produce-prices.spec.ts` (8 blocks / 15 required checks,
+  self-contained per test — **the integration runner restores the DB snapshot
+  before every `it`**, mutations don't survive between tests; gotcha worth
+  remembering). Suite total: 20/20.
+
 ## Next phases
 
-- **P2B**: Pablo's price screen — Admin UI Route: products × 3 tiers in one
-  CRC-only grid, inline edit through the existing admin routes (audit rides
-  along free), last-change info per cell from `price_change`.
 - **P3**: storefront Pablo mode — `verde` brand pinned to the CR region,
   Spanish copy, single-screen guest checkout (nombre/teléfono/dirección/
-  notas), native `q=` search.
+  notas), native `q=` search. **Blocked on Pablo's answers** (tier names, IVA,
+  payment method, minimum order, order approval) per the P2B brief.
 - **P4**: produce gate ADR (the brief's 12 questions), discovery doc handed
   to Pablo.
