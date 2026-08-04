@@ -2,6 +2,8 @@ import type { NextConfig } from "next"
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  // Don't auto-generate AGENTS.md/CLAUDE.md — repo docs are curated by hand.
+  agentRules: false,
   images: {
     remotePatterns: [
       // Local Medusa file storage in dev
