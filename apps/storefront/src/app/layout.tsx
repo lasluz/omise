@@ -29,8 +29,20 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   } as CSSProperties
 
   return (
-    <html lang={brand.locales[0] ?? "en"} style={brandVars} className={font.variable}>
-      <body className="min-h-screen bg-white text-brand [font-family:var(--font-active)]">
+    // suppressHydrationWarning: browser extensions (LanguageTool, Grammarly,
+    // password managers) inject attributes into <html>/<body> before React
+    // hydrates, which React reports as a mismatch. It only suppresses one
+    // level deep, so real mismatches inside the tree still surface.
+    <html
+      lang={brand.locales[0] ?? "en"}
+      style={brandVars}
+      className={font.variable}
+      suppressHydrationWarning
+    >
+      <body
+        className="min-h-screen bg-white text-brand [font-family:var(--font-active)]"
+        suppressHydrationWarning
+      >
         <header className="border-b border-neutral-200">
           <div className="mx-auto flex max-w-5xl items-baseline justify-between px-6 py-5">
             <Link href="/" className="text-xl font-semibold tracking-tight">
