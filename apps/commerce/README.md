@@ -10,7 +10,7 @@ admin. The storefront never recreates any of this.
 # from the repo root
 docker compose -f docker-compose.dev.yml up -d   # Postgres on :5442
 yarn install
-cp apps/commerce/.env.example apps/commerce/.env  # fill in secrets
+cp apps/commerce/.env.example apps/commerce/.env  # dev defaults, boots as-is
 
 cd apps/commerce
 npx medusa db:migrate        # migrations + migration-scripts (initial seed)
