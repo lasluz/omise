@@ -238,13 +238,22 @@ medusaIntegrationTestRunner({
       const cart = (
         await api.post(
           "/store/carts",
-          { region_id: regionId, email: "p@test.cr" },
+          {
+            region_id: regionId,
+            email: "p@test.cr",
+            shipping_address: {
+              first_name: "Cliente",
+              province: "CR-H", // Pablo completion guard applies to CRC carts
+              address_1: "100m sur",
+              country_code: "cr",
+            },
+          },
           storeHeaders(),
         )
       ).data.cart
       await api.post(
         `/store/carts/${cart.id}/line-items`,
-        { variant_id: variantId, quantity: 1 },
+        { variant_id: variantId, quantity: 15 },
         storeHeaders(),
       )
       const pc = (

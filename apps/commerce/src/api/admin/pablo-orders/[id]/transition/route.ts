@@ -1,11 +1,12 @@
 import type { AuthenticatedMedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { ContainerRegistrationKeys, MedusaError } from "@medusajs/framework/utils"
 import { z } from "zod"
-import { transitionOrder } from "../../../../../utils/pablo-order-flow"
+import { setPaymentState, transitionOrder } from "../../../../../utils/pablo-order-flow"
 import {
   isAllowedProvince,
   OPERATIONAL_STATUSES,
 } from "../../../../../utils/pablo-config"
+import { createOnvoPaymentForOrder, isOnvoConfigured } from "../../../../../utils/onvo-client"
 
 /**
  * Server-side transition endpoint (Pablo flow, ADR-0003). All guards live
@@ -57,7 +58,36 @@ export async function POST(req: AuthenticatedMedusaRequest, res: MedusaResponse)
       source: "admin-api",
       reason: reason ?? null,
     })
-    res.json({ order_id: orderId, ...result })
+
+    // ADR-0003 option B: approval opens the payment. With ONVO configured we
+    // create the intent now; without credentials (adapter disabled) the
+    // approval still succeeds and payment is coordinated manually.
+    let onvoIntentId: string | undefined
+    if (to === "APPROVED") {
+      const query = req.scope.resolve(ContainerRegistrationKeys.QUERY)
+      const { data } = await query.graph({
+        entity: "order",
+        fields: ["id", "total", "currency_code"],
+        filters: { id: orderId },
+      })
+      const order = data[0]!
+      onvoIntentId = await createOnvoPaymentForOrder(req.scope, {
+        id: order.id,
+        total: Number(order.total),
+        currency_code: order.currency_code,
+      })
+      if (onvoIntentId) {
+        await setPaymentState(req.scope, orderId, "PAYMENT_PENDING")
+      }
+    }
+
+    res.json({
+      order_id: orderId,
+      ...result,
+      ...(to === "APPROVED"
+        ? { onvo_payment_intent_id: onvoIntentId ?? null, onvo_enabled: isOnvoConfigured() }
+        : {}),
+    })
   } catch (e) {
     if (e instanceof MedusaError) {
       const status =

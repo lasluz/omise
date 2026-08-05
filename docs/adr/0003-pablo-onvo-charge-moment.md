@@ -1,6 +1,16 @@
 ---
-status: in-progress
+status: shipped
 ---
+
+> **Estado de implementación (P3.4, 2026-08-04):** flujo B construido — al
+> aprobar se crea el intent (si hay llaves) y el webhook `/hooks/onvo`
+> (secreto constante-tiempo, idempotente por tabla `onvo_event`, ids
+> persistidos en `onvo_payment`) es la única fuente de verdad del pago;
+> probado con tests de integración (firma inválida 401, succeeded→PAID,
+> duplicado no-op, failed recuperable). **La creación real de intents queda
+> sin ejercitar hasta recibir las sandbox keys de la cuenta de Pablo** — sin
+> llaves el adaptador se declara deshabilitado y la aprobación sigue
+> funcionando con cobro manual.
 
 # ADR 0003 — Pablo: momento del cobro con ONVO Pay y modelo de estados
 

@@ -16,6 +16,8 @@ export interface PabloClientConfig {
 export async function getPabloConfig(): Promise<PabloClientConfig | undefined> {
   try {
     const res = await fetch(`${env.medusaBackendUrl}/store/pablo-config`, {
+      // /store/* routes require the publishable key even for public config
+      headers: { "x-publishable-api-key": env.medusaPublishableKey },
       next: { revalidate: 300 },
     })
     if (!res.ok) return undefined

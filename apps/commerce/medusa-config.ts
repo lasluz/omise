@@ -23,6 +23,9 @@ module.exports = defineConfig({
     {
       resolve: "./src/modules/order-status-history",
     },
+    {
+      resolve: "./src/modules/onvo",
+    },
     // Stripe registers only when keys exist so the repo boots with zero
     // secrets; pp_system_default always remains for dev flows. TEST keys only
     // during development — the merchant account (and its live keys) belongs

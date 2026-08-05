@@ -31,7 +31,7 @@ medusaIntegrationTestRunner({
     const HOUSEHOLD = 1500
     const REGULAR = 1300
     const SPECIAL = 1150
-    const FLOATY = 1234.1
+    const FLOATY = 6789.1 // ×3 = 20367.3, clears the ₡20,000 minimum
 
     let pk: string
     let adminHeaders: { headers: Record<string, string> }
@@ -254,6 +254,7 @@ medusaIntegrationTestRunner({
               phone: "8888-8888",
               address_1: "300m sur de la iglesia",
               city: "San José",
+              province: "CR-H", // covered province: the Pablo completion guard applies to CRC carts
               country_code: "cr",
             },
           },
@@ -262,7 +263,8 @@ medusaIntegrationTestRunner({
       ).data.cart
       await api.post(
         `/store/carts/${cart.id}/line-items`,
-        { variant_id: opts.variant ?? variantId, quantity: opts.quantity ?? 2 },
+        // 18 clears the ₡20,000 minimum on every tier (18 × 1150 SPECIAL = 20,700)
+        { variant_id: opts.variant ?? variantId, quantity: opts.quantity ?? 18 },
         storeHeaders(auth),
       )
       const pc = (
@@ -518,12 +520,12 @@ medusaIntegrationTestRunner({
     })
 
     describe("CRC money safety (test 10)", () => {
-      it("computes 3 × 1234.1 without floating-point drift", async () => {
+      it("computes 3 × 6789.1 without floating-point drift", async () => {
         const order = await placeOrder({ variant: floatyVariantId, quantity: 3 })
-        // naive float math gives 3702.3000000000004
+        // naive float math gives 20367.299999999999
         expect(order.items[0]!.unit_price).toBe(FLOATY)
-        expect(order.items[0]!.total).toBe(3702.3)
-        expect(order.total).toBe(3702.3)
+        expect(order.items[0]!.total).toBe(20367.3)
+        expect(order.total).toBe(20367.3)
       })
     })
   },

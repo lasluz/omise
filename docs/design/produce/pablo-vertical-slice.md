@@ -174,11 +174,39 @@ One Admin surface for Pablo's weekly flow. Architecture:
   matriz de decisión con variantes P3-A/B/C
   (`docs/design/produce/pablo-p3-decision-matrix.md`).
 
+## P3 (shipped 2026-08-04) — storefront es + aprobación + ONVO (parcial)
+
+Respuestas reales de Pablo incorporadas (matriz llenada): tiers
+Hogar/Regular/Especial, peso FIJO, Pablo aprueba, 4 provincias, mínimo
+₡20.000 (supuesto pre-IVA), envío gratis, ONVO. ADR-0003 = opción B
+(aprobar→pagar; la captura manual de ONVO es solo-tarjeta y SINPE domina).
+
+- **Backend**: config central `pablo-config.ts`; guard de completación
+  (mínimo + provincia, solo carritos CRC, mensajes es-CR); módulo
+  `order_status_history` (KPIs); máquina de estados con guardas
+  (`pablo-order-flow.ts`); cola `/admin/pablo-orders` + transiciones;
+  `/store/pablo-config`; IVA fixture 13% etiquetado; módulo `onvo`
+  (intents + ledger de eventos) y webhook `/hooks/onvo`.
+- **Storefront**: copy es/en (`getCopy`), verde→CRC (bug del spike
+  corregido), búsqueda, carrito con desglose + aviso de mínimo, checkout
+  review-first de una pantalla, confirmación "recibido" (nunca "confirmado").
+- **Verificación**: 27/27 integración (los specs previos actualizados —
+  ahora deben cumplir mínimo+provincia, señal de que las reglas muerden);
+  **9/9 E2E con navegador real** (`scripts/e2e-pablo-smoke.mjs`, capturas):
+  catálogo→mínimo bloquea→desbloqueo→checkout→#pedido recibido→cola de
+  Pablo→ciclo hasta DELIVERED. Builds de producción de ambas apps verdes.
+- **Gotchas**: `/store/*` exige publishable key hasta para config pública
+  (el fetch del storefront la olvidaba → select de provincias vacío);
+  `query.graph` hidrata con `items.*` (no `*items`) y campos parciales de
+  items rompen totales computados.
+- **Bloqueado**: creación real de intents ONVO + pruebas sandbox (llaves de
+  la cuenta de Pablo); página de pago del cliente post-aprobación (P3.6,
+  diseñar con las llaves en mano).
+
 ## Next phases
 
-- **P3**: storefront Pablo mode — `verde` brand pinned to the CR region,
-  Spanish copy, single-screen guest checkout (nombre/teléfono/dirección/
-  notas), native `q=` search. **Blocked on Pablo's answers** (tier names, IVA,
-  payment method, minimum order, order approval) per the P2B brief.
-- **P4**: produce gate ADR (the brief's 12 questions), discovery doc handed
-  to Pablo.
+- **P3.6**: sandbox ONVO real (llaves de Pablo) + página de pago
+  `/pedido/:token/pagar` + eventos `checkout-session.succeeded`.
+- **P4**: gate final del vertical produce (12 preguntas del brief P3),
+  notificaciones al cliente (WhatsApp manual hoy), UI de cola para Pablo
+  dentro del Admin (hoy vía API/Admin nativo).
