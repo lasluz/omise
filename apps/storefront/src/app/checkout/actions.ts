@@ -7,7 +7,9 @@ import {
   completeCart,
   selectShippingOption,
   setCheckoutDetails,
+  submitReviewOrder,
 } from "@/lib/checkout"
+import { getPabloConfig } from "@/lib/pablo-config"
 
 export async function setDetailsAction(formData: FormData): Promise<void> {
   const value = (name: string): string => {
@@ -32,6 +34,51 @@ export async function selectShippingAction(formData: FormData): Promise<void> {
   if (typeof optionId !== "string" || !optionId) throw new Error("Missing shipping option")
   await selectShippingOption(optionId)
   revalidatePath("/checkout")
+}
+
+/** Pablo review-first flow: single screen → PENDING_REVIEW order. */
+export async function submitPabloOrderAction(formData: FormData): Promise<void> {
+  const value = (name: string): string =>
+    typeof formData.get(name) === "string" ? (formData.get(name) as string).trim() : ""
+
+  const fullName = value("fullName")
+  const phone = value("phone")
+  const email = value("email")
+  const provinceCode = value("province")
+  const address = value("address")
+  const directions = value("directions")
+  const notes = value("notes")
+
+  const fail = (message: string): never =>
+    redirect(`/checkout?error=${encodeURIComponent(message)}`)
+
+  if (!fullName || !phone || !email || !provinceCode || !address) {
+    fail("Completa nombre, teléfono, correo, provincia y dirección.")
+  }
+
+  // Defense in depth: the backend guard re-validates on completion.
+  const config = await getPabloConfig()
+  const provinceName = config?.provinces[provinceCode]
+  if (!provinceName) {
+    fail("Por ahora solo entregamos en San José, Alajuela, Cartago y Heredia.")
+  }
+
+  const result = await submitReviewOrder({
+    fullName,
+    phone,
+    email,
+    provinceCode,
+    provinceName: provinceName!,
+    address,
+    directions: directions || undefined,
+    notes: notes || undefined,
+    countryCode: "cr",
+  })
+  if (result.status === "error") {
+    fail(result.message)
+  }
+  await clearCartId()
+  redirect(`/checkout/confirmed?order=${encodeURIComponent((result as { display: string }).display)}&review=1`)
 }
 
 /** Dev-only path: complete immediately with the system payment provider. */

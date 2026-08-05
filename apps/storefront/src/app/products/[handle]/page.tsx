@@ -1,6 +1,7 @@
 import Image from "next/image"
 import { notFound } from "next/navigation"
 import { getProductByHandle } from "@/lib/products"
+import { getCopy } from "@/lib/copy"
 import { addToCartAction } from "@/app/actions"
 import { VariantPicker } from "./variant-picker"
 
@@ -12,6 +13,7 @@ export default async function ProductPage({
   params: Promise<{ handle: string }>
 }) {
   const { handle } = await params
+  const copy = getCopy()
   const product = await getProductByHandle(handle)
   if (!product) notFound()
 
@@ -27,7 +29,7 @@ export default async function ProductPage({
             className="h-full w-full object-cover"
           />
         ) : (
-          <div className="flex h-full items-center justify-center text-neutral-400">no image</div>
+          <div className="flex h-full items-center justify-center text-neutral-400">{copy.no_image}</div>
         )}
       </div>
       <div>
@@ -36,7 +38,16 @@ export default async function ProductPage({
           <p className="mt-4 text-sm leading-6 text-neutral-600">{product.description}</p>
         ) : null}
         <div className="mt-6">
-          <VariantPicker product={product} addToCart={addToCartAction} />
+          <VariantPicker
+            product={product}
+            addToCart={addToCartAction}
+            labels={{
+              addToCart: copy.add_to_cart,
+              adding: copy.adding,
+              added: copy.added,
+              selectOptions: copy.select_options,
+            }}
+          />
         </div>
       </div>
     </article>

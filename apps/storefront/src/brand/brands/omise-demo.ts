@@ -19,4 +19,5 @@ export const omiseDemo = defineStorefront({
     customerAccounts: true,
     guestCheckout: true,
   },
+  checkoutFlow: "standard",
 })

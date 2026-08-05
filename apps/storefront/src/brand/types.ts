@@ -29,6 +29,13 @@ export interface StorefrontConfig {
     customerAccounts: boolean
     guestCheckout: boolean
   }
+  /**
+   * "standard": address → shipping → pay-now (boutique reference).
+   * "review-first": single-screen guest checkout that submits an order for
+   * the merchant's review; payment is arranged AFTER approval (Pablo flow,
+   * ADR-0003 option B).
+   */
+  checkoutFlow: "standard" | "review-first"
 }
 
 export function defineStorefront(config: StorefrontConfig): StorefrontConfig {

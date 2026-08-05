@@ -9,6 +9,68 @@ import { container as globalContainer } from "@medusajs/framework"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { diffAndRecord, enqueueCapture, snapshotPrices } from "../utils/price-audit"
 import { assertSingleTierMembership } from "../utils/tier-group-guard"
+import { isAllowedProvince, PABLO_CONFIG, PABLO_PROVINCES } from "../utils/pablo-config"
+
+const crcFormat = new Intl.NumberFormat("es-CR", {
+  style: "currency",
+  currency: "CRC",
+  maximumFractionDigits: 0,
+})
+
+/**
+ * Pablo cart-completion guard (CRC carts only): backend enforcement of the
+ * ₡20,000 minimum (PROVISIONAL rule: pre-tax product subtotal — see
+ * pablo-config) and of the four covered provinces. The storefront shows the
+ * same rules earlier, but the browser is never the enforcement point.
+ */
+async function guardPabloCartCompletion(
+  req: MedusaRequest,
+  res: MedusaResponse,
+  next: MedusaNextFunction,
+) {
+  const query = req.scope.resolve(ContainerRegistrationKeys.QUERY)
+  const { data } = await query.graph({
+    entity: "cart",
+    fields: ["id", "currency_code", "item_subtotal", "shipping_address.province"],
+    filters: { id: req.params.id! },
+  })
+  const cart = data[0] as
+    | {
+        currency_code: string
+        item_subtotal: number
+        shipping_address?: { province?: string | null } | null
+      }
+    | undefined
+  if (!cart || cart.currency_code !== PABLO_CONFIG.CURRENCY) {
+    next() // not a Pablo (CRC) cart — no client rules apply
+    return
+  }
+
+  const subtotal = Number(cart.item_subtotal ?? 0)
+  if (subtotal < PABLO_CONFIG.MINIMUM_ORDER_CRC) {
+    const missing = PABLO_CONFIG.MINIMUM_ORDER_CRC - subtotal
+    res.status(400).json({
+      code: "below_minimum",
+      message:
+        `El pedido mínimo es de ${crcFormat.format(PABLO_CONFIG.MINIMUM_ORDER_CRC)}. ` +
+        `Te faltan ${crcFormat.format(missing)} para continuar.`,
+      missing_amount: missing,
+    })
+    return
+  }
+
+  const province = cart.shipping_address?.province
+  if (!isAllowedProvince(province)) {
+    res.status(400).json({
+      code: "province_not_covered",
+      message:
+        "Por ahora solo entregamos en San José, Alajuela, Cartago y Heredia.",
+      allowed_provinces: PABLO_PROVINCES,
+    })
+    return
+  }
+  next()
+}
 
 /**
  * Two admin-boundary concerns (see utils for the why):
@@ -119,6 +181,11 @@ export default defineMiddlewares({
       matcher: "/admin/products/:id/variants*",
       method: ["POST", "DELETE"],
       middlewares: [capturePriceChanges((req) => ({ productId: req.params.id }))],
+    },
+    {
+      matcher: "/store/carts/:id/complete",
+      method: ["POST"],
+      middlewares: [guardPabloCartCompletion],
     },
     {
       matcher: "/admin/customer-groups/:id/customers",

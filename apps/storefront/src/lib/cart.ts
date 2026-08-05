@@ -55,7 +55,14 @@ export async function getOrCreateCart(): Promise<HttpTypes.StoreCart> {
   const existing = await getCart()
   if (existing) return existing
   const region = await getRegion()
-  const { cart } = await medusa.store.cart.create({ region_id: region.id })
+  // Single-country regions (CR) get the country stamped at creation so taxes
+  // (IVA line) calculate in the cart BEFORE the customer types an address.
+  const country =
+    region.countries?.length === 1 ? region.countries[0]?.iso_2 : undefined
+  const { cart } = await medusa.store.cart.create({
+    region_id: region.id,
+    ...(country ? { shipping_address: { country_code: country } } : {}),
+  })
   await setCartId(cart.id)
   return cart
 }

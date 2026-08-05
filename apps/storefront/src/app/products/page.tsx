@@ -2,15 +2,36 @@ import Link from "next/link"
 import Image from "next/image"
 import { listProducts } from "@/lib/products"
 import { formatAmount } from "@/lib/money"
+import { getCopy } from "@/lib/copy"
 
 export const dynamic = "force-dynamic"
 
-export default async function ProductsPage() {
-  const products = await listProducts()
+export default async function ProductsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ q?: string }>
+}) {
+  const { q } = await searchParams
+  const copy = getCopy()
+  const products = await listProducts(q)
 
   return (
     <section>
-      <h1 className="text-2xl font-semibold tracking-tight">All products</h1>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <h1 className="text-2xl font-semibold tracking-tight">{copy.all_products}</h1>
+        <form method="GET" action="/products" className="flex gap-2">
+          <input
+            type="search"
+            name="q"
+            defaultValue={q ?? ""}
+            placeholder={copy.search_placeholder}
+            className="w-64 rounded-full border border-neutral-300 px-4 py-2 text-sm"
+          />
+          <button className="rounded-full bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-brand-accent">
+            →
+          </button>
+        </form>
+      </div>
       <ul className="mt-8 grid grid-cols-2 gap-8 md:grid-cols-3">
         {products.map((product) => {
           const price = product.variants?.[0]?.calculated_price
@@ -28,7 +49,7 @@ export default async function ProductsPage() {
                     />
                   ) : (
                     <div className="flex h-full items-center justify-center text-neutral-400">
-                      no image
+                      {copy.no_image}
                     </div>
                   )}
                 </div>
@@ -44,9 +65,7 @@ export default async function ProductsPage() {
         })}
       </ul>
       {products.length === 0 ? (
-        <p className="mt-8 text-neutral-500">
-          No products yet — seed the backend or add products in Medusa Admin.
-        </p>
+        <p className="mt-8 text-neutral-500">{q ? copy.search_none : copy.no_products}</p>
       ) : null}
     </section>
   )

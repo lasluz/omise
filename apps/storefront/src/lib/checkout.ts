@@ -93,6 +93,78 @@ export async function initiatePayment(
   return data?.client_secret
 }
 
+export interface ReviewOrderInput {
+  fullName: string
+  phone: string
+  email: string
+  provinceCode: string
+  provinceName: string
+  address: string
+  directions?: string
+  notes?: string
+  countryCode: string
+}
+
+export type ReviewOrderResult =
+  | { status: "order"; display: string }
+  | { status: "error"; message: string }
+
+/**
+ * Pablo review-first submission (ADR-0003 option B): one screen → order in
+ * PENDING_REVIEW. No online charge here — payment is arranged after the
+ * merchant approves. The backend enforces minimum + province coverage on
+ * completion; we surface its Spanish messages verbatim.
+ */
+export async function submitReviewOrder(
+  input: ReviewOrderInput,
+): Promise<ReviewOrderResult> {
+  const id = await getCartId()
+  if (!id) return { status: "error", message: "No hay carrito activo." }
+
+  try {
+    await medusa.store.cart.update(id, {
+      email: input.email,
+      metadata: input.notes ? { delivery_notes: input.notes } : undefined,
+      shipping_address: {
+        first_name: input.fullName,
+        last_name: "",
+        phone: input.phone,
+        province: input.provinceCode,
+        city: input.provinceName,
+        address_1: input.address,
+        address_2: input.directions || undefined,
+        country_code: input.countryCode,
+      },
+    })
+    const options = await listShippingOptions()
+    if (options.length === 0) {
+      return { status: "error", message: "No hay método de entrega configurado." }
+    }
+    await medusa.store.cart.addShippingMethod(id, { option_id: options[0]!.id })
+
+    const { cart } = await medusa.store.cart.retrieve(id, { fields: CART_FIELDS })
+    await initiatePayment(cart, SYSTEM_PROVIDER_ID)
+
+    const result = await medusa.store.cart.complete(id)
+    if (result.type === "order") {
+      return {
+        status: "order",
+        display: `#${result.order.display_id ?? result.order.id}`,
+      }
+    }
+    return {
+      status: "error",
+      message: result.error?.message ?? "No se pudo enviar el pedido.",
+    }
+  } catch (e) {
+    return {
+      status: "error",
+      message:
+        (e as { message?: string }).message ?? "No se pudo enviar el pedido.",
+    }
+  }
+}
+
 export type CompletionResult =
   | { status: "order"; orderId: string; display: string }
   | { status: "pending"; message: string }

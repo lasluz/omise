@@ -17,10 +17,12 @@ export const verde = defineStorefront({
     font: "sans",
   },
   market: "cr",
-  currency: "usd",
+  // CRC: fixed in P3 — the spike set usd because no CRC region existed yet
+  currency: "crc",
   locales: ["es", "en"],
   features: {
     customerAccounts: false,
     guestCheckout: true,
   },
+  checkoutFlow: "review-first",
 })

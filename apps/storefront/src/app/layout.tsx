@@ -4,6 +4,7 @@ import Link from "next/link"
 import { Inter, Fraunces } from "next/font/google"
 import { getBrand } from "@/brand"
 import { getCart } from "@/lib/cart"
+import { getCopy } from "@/lib/copy"
 import "./globals.css"
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-active" })
@@ -19,6 +20,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const brand = getBrand()
+  const copy = getCopy()
   const cart = await getCart()
   const itemCount = cart?.items?.reduce((sum, item) => sum + item.quantity, 0) ?? 0
   const font = brand.brand.font === "serif" ? fraunces : inter
@@ -50,10 +52,10 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
             </Link>
             <nav className="flex items-baseline gap-6 text-sm">
               <Link href="/products" className="hover:text-brand-accent">
-                Shop
+                {copy.shop}
               </Link>
               <Link href="/cart" className="hover:text-brand-accent">
-                Cart{itemCount > 0 ? ` (${itemCount})` : ""}
+                {copy.cart}{itemCount > 0 ? ` (${itemCount})` : ""}
               </Link>
             </nav>
           </div>

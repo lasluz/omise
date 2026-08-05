@@ -8,12 +8,22 @@ import { formatAmount } from "@/lib/money"
  * Option → variant resolution happens here (pure UI state); the add-to-cart
  * mutation is a server action so cart truth stays server-side with Medusa.
  */
+export interface VariantPickerLabels {
+  addToCart: string
+  adding: string
+  added: string
+  selectOptions: string
+}
+
 export function VariantPicker({
   product,
   addToCart,
+  labels,
 }: {
   product: HttpTypes.StoreProduct
   addToCart: (variantId: string) => Promise<void>
+  /** Copy resolved server-side (the brand env is not exposed to the client). */
+  labels: VariantPickerLabels
 }) {
   const options = product.options ?? []
   const variants = product.variants ?? []
@@ -87,7 +97,13 @@ export function VariantPicker({
         }}
         className="mt-8 w-full rounded-full bg-brand px-6 py-3 text-sm font-medium text-white transition hover:bg-brand-accent disabled:cursor-not-allowed disabled:bg-neutral-300"
       >
-        {isPending ? "Adding…" : added ? "Added ✓" : matchedVariant ? "Add to cart" : "Select options"}
+        {isPending
+          ? labels.adding
+          : added
+            ? labels.added
+            : matchedVariant
+              ? labels.addToCart
+              : labels.selectOptions}
       </button>
     </div>
   )
