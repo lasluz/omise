@@ -75,6 +75,11 @@ decision note per the playbook's CR research.
   the manage_inventory fix.
 - Test customers (password `pablo-test-2026`): `cliente-sin-grupo@test.cr`,
   `cliente-regular@test.cr` (REGULAR), `cliente-especial@test.cr` (SPECIAL).
+  > Estas credenciales (y el usuario admin local que crees con
+  > `npx medusa user -e ... -p ...`) son **exclusivamente locales** y no
+  > deben reutilizarse fuera del entorno de desarrollo. Los entornos
+  > compartidos inyectan sus propios secretos; nada de esto existe en
+  > staging/producción.
 
 ## P2A (shipped 2026-08-04) — price integrity, applied tier, audit
 
@@ -115,10 +120,13 @@ One Admin surface for Pablo's weekly flow. Architecture:
   regular, special}`, zod strict; price/list/set ids and currency resolved
   SERVER-side, so manipulated ids are impossible by construction),
   `GET .../history`.
-- **Atomicity**: `updateProducePricesWorkflow` composes core workflows via
-  `runAsStep` (variant update + price-list update + price-list create) — on
-  any failure, executed steps roll back via their native compensation; the
-  route reports full failure, never partial success.
+- **All-or-nothing OBSERVABLE result via compensation — not strict DB
+  atomicity**: `updateProducePricesWorkflow` composes core workflows via
+  `runAsStep` (variant update → price-list update → price-list create); on
+  failure, executed steps roll back through each core workflow's own
+  compensation and the route reports full failure. Failure-mode analysis
+  (incl. audit-write failure and compensation failure) lives in ADR-0002's
+  P2B appendix; rollback proven by test.
 - **Audit**: the route writes `price_change` rows itself (exact diffs, actor,
   `source: admin-api`); identical values are skipped (`changed: 0`). The P2A
   middleware still covers native-Admin edits — two capture paths, no overlap.
@@ -138,6 +146,33 @@ One Admin surface for Pablo's weekly flow. Architecture:
   self-contained per test — **the integration runner restores the DB snapshot
   before every `it`**, mutations don't survive between tests; gotcha worth
   remembering). Suite total: 20/20.
+
+## P2C (shipped 2026-08-04) — cierre técnico y gate de descubrimiento
+
+- **Terminología corregida** en ADR-0002: "workflow compuesto con
+  compensación / resultado observable todo-o-nada", nunca "atomicidad
+  estricta"; análisis completo de fallos (incl. fallo del historial → éxito
+  con `audit_warning`, y fallo de compensación → detección por grilla +
+  ausencia de fila auditada).
+- **Test de rollback**: fallo inyectado en el último paso del workflow (price
+  list inexistente) tras ejecutar los pasos previos → error reportado, precio
+  base restaurado por compensación (el 4444 nunca sobrevive), CERO filas de
+  historial. Suite: 21/21.
+- **Smoke visual real** (Playwright headless, `scripts/e2e-precios-smoke.mjs`):
+  **11/11 checks** — navegación, grilla ₡ es-CR sin USD/EUR, búsqueda
+  (exacta/fragmento/mayúsculas/SKU/acentos/sin resultados), drawer de edición
+  (prefill, negativo rechazado, guardado refresca fila + toast), historial
+  (tier/antes→después/actor), vuelta a otras rutas, y anónimo redirigido a
+  login sin ver datos. Evidencia: 8 capturas (guardadas fuera del repo).
+  Hallazgo menor aceptado: los toasts se apilan unos segundos (sonner).
+- **Credenciales locales confinadas**: la contraseña del admin local no está
+  en ningún archivo versionado; el smoke script exige `ADMIN_EMAIL`/
+  `ADMIN_PASSWORD` por entorno (sin defaults); clientes de prueba documentados
+  con nota explícita de solo-local; `.env.example` sin contraseñas reales.
+- **Gate de descubrimiento listo**: guion de sesión
+  (`sales/clients/pablo/p3-discovery-session.md`, 6 bloques, apto WhatsApp) y
+  matriz de decisión con variantes P3-A/B/C
+  (`docs/design/produce/pablo-p3-decision-matrix.md`).
 
 ## Next phases
 

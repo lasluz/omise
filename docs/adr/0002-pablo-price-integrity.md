@@ -131,11 +131,38 @@ La recomendación de la sección 5 se implementó como UI Route del Admin
 ("Precios"): grilla producto×tier SOLO CRC, edición por fila, historial por
 variante. Decisiones nuevas:
 
-- **Atomicidad por composición de workflows**: `updateProducePricesWorkflow`
-  encadena `updateProductVariantsWorkflow` + `updatePriceListPricesWorkflow` +
-  `createPriceListPricesWorkflow` con `runAsStep` — cada core workflow trae
-  su compensación, así que un fallo revierte lo ya ejecutado. Nunca se
-  reporta éxito parcial.
+- **Workflow compuesto con compensación — NO atomicidad estricta de base de
+  datos.** No existe una única transacción SQL que cubra los tres cambios;
+  lo que existe es un **resultado observable todo-o-nada mediante
+  compensaciones** del motor de workflows. Precisión completa:
+
+  | # | Paso (orden de ejecución) | Compensación propia |
+  |---|---|---|
+  | 1 | `updateProductVariantsWorkflow` (precio base) | restaura los precios previos del variante |
+  | 2 | `updatePriceListPricesWorkflow` (filas existentes de tiers) | restaura los montos previos en los price lists |
+  | 3 | `createPriceListPricesWorkflow` (filas de tier faltantes) | elimina las filas creadas |
+
+  Escenarios de fallo (P2C, verificados donde se indica):
+  - **Falla el paso 1** → nada se ejecutó; error al cliente; estado intacto.
+  - **Falla el paso 2** → el paso 1 compensa (base restaurado). *Verificado
+    por test de rollback: inyectando un price id inexistente en el paso 2,
+    el precio base vuelve a su valor original y no queda historial.*
+  - **Falla el paso 3** → pasos 1–2 compensan.
+  - **Falla la escritura del historial** (ocurre DESPUÉS del workflow): los
+    precios SÍ quedaron cambiados; la ruta no devuelve error (evitaría un
+    reintento confuso de algo que sí persistió) — responde éxito con
+    `audit_warning` y deja un `logger.error` explícito. El historial de esa
+    operación se pierde; la grilla sigue mostrando la verdad.
+  - **Falla una compensación**: el motor registra el error de compensación y
+    el sistema puede quedar **temporalmente inconsistente** (p. ej. base
+    restaurado pero price list no). Con el workflow engine en memoria (sin
+    Redis) esa evidencia vive solo en logs. Detección: la grilla "Precios"
+    muestra el estado real (los 3 precios juntos), y la ausencia de fila en
+    `price_history` señala que el estado actual no proviene de una edición
+    auditada. Reparación: volver a guardar el trío desde la pantalla.
+  - **Ventana de inconsistencia transitoria**: entre pasos (milisegundos) una
+    lectura concurrente puede ver estado parcial — inherente a compensación
+    sin transacción única; irrelevante a la escala de Pablo y aceptado.
 - **Seguridad por construcción**: el navegador envía solo `{household,
   regular, special}` (zod `strict`); ids de precio/price list/price set y la
   moneda se resuelven en el servidor. No hay id manipulable.

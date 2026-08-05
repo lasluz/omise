@@ -38,6 +38,7 @@ medusaIntegrationTestRunner({
     let regionId: string
     let regularGroupId: string
     let specialGroupId: string
+    let regularPriceListId: string
     let specialPriceListId: string
     let variantId: string
 
@@ -162,6 +163,7 @@ medusaIntegrationTestRunner({
           ],
         },
       })
+      regularPriceListId = priceLists.find((p) => p.title === "REGULAR list")!.id
       specialPriceListId = priceLists.find((p) => p.title === "SPECIAL list")!.id
       const pricing = container.resolve(Modules.PRICING)
       await pricing.updatePriceLists(
@@ -434,6 +436,92 @@ medusaIntegrationTestRunner({
           adminHeaders,
         ),
       ).rejects.toMatchObject({ response: { status: 400 } })
+    })
+
+    it("rollback (P2C): a mid-workflow failure restores prices and leaves no partial history", async () => {
+      const container = getContainer()
+      const before = await nativeAmounts()
+
+      // Base price ids (step 1 needs the real rows; step 2 gets a bogus
+      // price id so it fails AFTER step 1 has already executed)
+      const query = container.resolve(ContainerRegistrationKeys.QUERY)
+      const { data } = await query.graph({
+        entity: "variant",
+        fields: [
+          "id",
+          "price_set.prices.id",
+          "price_set.prices.amount",
+          "price_set.prices.currency_code",
+          "price_set.prices.price_list_id",
+        ],
+        filters: { id: variantId },
+      })
+      const basePrices = (
+        data[0] as unknown as {
+          price_set: {
+            prices: {
+              id: string
+              amount: number
+              currency_code: string
+              price_list_id: string | null
+            }[]
+          }
+        }
+      ).price_set.prices
+        .filter((p) => !p.price_list_id)
+        .map((p) => ({
+          id: p.id,
+          currency_code: p.currency_code,
+          amount: p.currency_code === "crc" ? 4444 : Number(p.amount),
+        }))
+
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      const { updateProducePricesWorkflow } = require("../../src/workflows/update-produce-prices")
+      // Failure injected in the LAST step (create against a nonexistent price
+      // list) so steps 1-2 have already executed and must compensate.
+      const { errors } = await updateProducePricesWorkflow(container).run({
+        input: {
+          variant_id: variantId,
+          base_prices: basePrices, // step 1: would set base CRC to 4444
+          list_updates: [
+            {
+              id: regularPriceListId,
+              prices: [
+                {
+                  id: "price_inexistente",
+                  amount: 1,
+                  currency_code: "crc",
+                  variant_id: variantId,
+                },
+              ],
+            },
+          ],
+          list_creates: [
+            {
+              id: "plist_inexistente",
+              prices: [
+                { amount: 1, currency_code: "crc", variant_id: variantId },
+              ],
+            },
+          ],
+        },
+        throwOnError: false,
+      })
+      expect(errors.length).toBeGreaterThan(0)
+
+      // step 1's compensation must have restored the base price
+      const after = await nativeAmounts()
+      expect(after.baseCrc).toBe(before.baseCrc)
+      expect(after.baseUsd).toBe(before.baseUsd)
+      expect(after.regular).toBe(before.regular)
+      expect(after.special).toBe(before.special)
+
+      // history is written after the workflow by the route — a workflow
+      // failure therefore leaves zero rows, partial or otherwise
+      const priceHistory = container.resolve("price_history") as {
+        listPriceChanges: (f: Record<string, unknown>) => Promise<unknown[]>
+      }
+      expect(await priceHistory.listPriceChanges({ variant_id: variantId })).toHaveLength(0)
     })
 
     it("a failure does not present partial success (test 11): missing tier list blocks BEFORE any write", async () => {

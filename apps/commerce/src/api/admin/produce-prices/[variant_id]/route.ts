@@ -174,21 +174,40 @@ export async function POST(req: AuthenticatedMedusaRequest, res: MedusaResponse)
       return
     }
 
-    const priceHistory =
-      req.scope.resolve<PriceHistoryModuleService>(PRICE_HISTORY_MODULE)
-    await priceHistory.createPriceChanges(
-      diffs.map((d) => ({
-        variant_id: variantId,
-        variant_sku: state.variant.sku,
-        tier: d.tier,
-        price_list_id: d.price_list_id,
-        currency_code: PRODUCE_CURRENCY,
-        previous_amount: d.previous,
-        new_amount: d.next,
-        changed_by: actor,
-        source: "admin-api",
-      })),
-    )
+    // History is written AFTER the workflow on purpose: a workflow failure
+    // leaves zero rows (all-or-nothing observable result). The inverse edge
+    // — prices changed but the audit write fails — must NOT surface as a
+    // request error (the change DID persist; a 500 would invite a confusing
+    // retry). Log loudly and tell the caller the audit is missing.
+    try {
+      const priceHistory =
+        req.scope.resolve<PriceHistoryModuleService>(PRICE_HISTORY_MODULE)
+      await priceHistory.createPriceChanges(
+        diffs.map((d) => ({
+          variant_id: variantId,
+          variant_sku: state.variant.sku,
+          tier: d.tier,
+          price_list_id: d.price_list_id,
+          currency_code: PRODUCE_CURRENCY,
+          previous_amount: d.previous,
+          new_amount: d.next,
+          changed_by: actor,
+          source: "admin-api",
+        })),
+      )
+    } catch (e) {
+      logger.error(
+        `produce-prices: AUDIT WRITE FAILED for ${variantId} (prices DID change): ${(e as Error).message}`,
+      )
+      const rows = await listProducePriceRows(req.scope)
+      res.json({
+        row: rows.find((r) => r.variant_id === variantId),
+        changed: diffs.length,
+        audit_warning:
+          "Los precios se guardaron, pero el registro de historial falló. Reporte esto al desarrollador.",
+      })
+      return
+    }
   }
 
   logger.info(
