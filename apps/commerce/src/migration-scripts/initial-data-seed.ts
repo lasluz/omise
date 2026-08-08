@@ -295,6 +295,11 @@ export default async function initial_data_seed({
   });
   logger.info("Finished seeding stock location data.");
 
+  // Medusa's stock demo catalog (t-shirts, sweatpants — EUR/USD only). OFF by
+  // default: on a CRC store these products reach the public catalog with no
+  // colón price, and adding one to a CRC cart fails with an opaque
+  // "unknown_error" 500. Set SEED_MEDUSA_DEMO_PRODUCTS=true to get them back.
+  if (process.env.SEED_MEDUSA_DEMO_PRODUCTS === "true") {
   logger.info("Seeding product data...");
 
   const { result: categoryResult } = await createProductCategoriesWorkflow(
@@ -817,6 +822,11 @@ export default async function initial_data_seed({
     },
   });
   logger.info("Finished seeding product data.");
+  } else {
+    logger.info(
+      "Skipping Medusa demo products (set SEED_MEDUSA_DEMO_PRODUCTS=true to seed them).",
+    );
+  }
 
   logger.info("Seeding inventory levels.");
 
