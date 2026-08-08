@@ -74,3 +74,10 @@ git checkout -b feature/cart-quantity-stepper
 
 Open the pull request **into `staging`**, never into `main`. Promoting
 `staging` to `main` is a deliberate, separate release step.
+
+`yarn install` points `core.hooksPath` at `.githooks/`, whose `pre-push` hook
+refuses any push to `main`. Treat it as a seatbelt, not a lock: `--no-verify`
+bypasses it and it only exists in clones that ran an install. Server-side
+branch protection is the real enforcement, and on a private repo GitHub gates
+it behind a paid plan — until that is bought, this hook plus `staging` being
+the default branch is what stands between a tired developer and production.
