@@ -51,3 +51,26 @@ Yarn 1 — delegates to it; no corepack needed, which matters on Node ≥ 25 whe
 corepack is no longer bundled). No Redis in development — Medusa falls back
 to in-memory event bus and workflow engine; the production Redis decision is
 deferred to a dedicated decision record before real orders are accepted.
+
+## Branching model
+
+- **`staging`** is the integration branch and the repository default. All work
+  lands here first.
+- **`main`** is production. It is protected: no direct pushes, updated only by
+  pull request from `staging`.
+
+Every task gets its own branch off the latest `staging`:
+
+```bash
+git checkout staging && git pull origin staging
+git checkout -b feature/cart-quantity-stepper
+```
+
+| Prefix | Use |
+|---|---|
+| `feature/` | New functionality |
+| `fix/` | Bug fixes |
+| `chore/` | Tooling, config, dependencies, docs |
+
+Open the pull request **into `staging`**, never into `main`. Promoting
+`staging` to `main` is a deliberate, separate release step.
