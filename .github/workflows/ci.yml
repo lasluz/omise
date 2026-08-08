@@ -33,7 +33,6 @@ jobs:
         with:
           node-version: 22
           cache: yarn
-      - run: corepack enable
       - run: yarn install --immutable
       - run: yarn typecheck
       - name: build commerce
@@ -67,7 +66,6 @@ jobs:
         with:
           node-version: 22
           cache: yarn
-      - run: corepack enable
       - run: yarn install --immutable
       - name: integration tests
         # medusaIntegrationTestRunner provisions throwaway databases on this

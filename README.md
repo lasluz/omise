@@ -46,6 +46,8 @@ yarn install
 # see apps/commerce/README.md and apps/storefront/README.md for the rest
 ```
 
-Node ≥ 20, Yarn 4 (via corepack). No Redis in development — Medusa falls back
+Node ≥ 20, Yarn 4 (shipped in `.yarn/releases`, so any `yarn` on PATH — even
+Yarn 1 — delegates to it; no corepack needed, which matters on Node ≥ 25 where
+corepack is no longer bundled). No Redis in development — Medusa falls back
 to in-memory event bus and workflow engine; the production Redis decision is
 deferred to a dedicated decision record before real orders are accepted.
