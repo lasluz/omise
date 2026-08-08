@@ -46,6 +46,38 @@ yarn install
 # see apps/commerce/README.md and apps/storefront/README.md for the rest
 ```
 
-Node ≥ 20, Yarn 4 (via corepack). No Redis in development — Medusa falls back
+Node ≥ 20, Yarn 4 (shipped in `.yarn/releases`, so any `yarn` on PATH — even
+Yarn 1 — delegates to it; no corepack needed, which matters on Node ≥ 25 where
+corepack is no longer bundled). No Redis in development — Medusa falls back
 to in-memory event bus and workflow engine; the production Redis decision is
 deferred to a dedicated decision record before real orders are accepted.
+
+## Branching model
+
+- **`staging`** is the integration branch and the repository default. All work
+  lands here first.
+- **`main`** is production. It is protected: no direct pushes, updated only by
+  pull request from `staging`.
+
+Every task gets its own branch off the latest `staging`:
+
+```bash
+git checkout staging && git pull origin staging
+git checkout -b feature/cart-quantity-stepper
+```
+
+| Prefix | Use |
+|---|---|
+| `feature/` | New functionality |
+| `fix/` | Bug fixes |
+| `chore/` | Tooling, config, dependencies, docs |
+
+Open the pull request **into `staging`**, never into `main`. Promoting
+`staging` to `main` is a deliberate, separate release step.
+
+`yarn install` points `core.hooksPath` at `.githooks/`, whose `pre-push` hook
+refuses any push to `main`. Treat it as a seatbelt, not a lock: `--no-verify`
+bypasses it and it only exists in clones that ran an install. Server-side
+branch protection is the real enforcement, and on a private repo GitHub gates
+it behind a paid plan — until that is bought, this hook plus `staging` being
+the default branch is what stands between a tired developer and production.
