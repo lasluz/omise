@@ -1,0 +1,29 @@
+#!/bin/sh
+# Refuse to push to main. main is production and is only updated by pull
+# request from staging (see README "Branching model").
+#
+# This is a LOCAL guard, not real protection: `--no-verify` bypasses it, and it
+# only runs on clones that ran `yarn install` (the root `prepare` script points
+# core.hooksPath here). Server-side branch protection is the real fix, but it
+# requires a paid GitHub plan on private repos.
+
+while read -r _local_ref _local_sha remote_ref _remote_sha; do
+  case "$remote_ref" in
+    refs/heads/main)
+      echo "" >&2
+      echo "  BLOCKED: refusing to push to main." >&2
+      echo "" >&2
+      echo "  main is production. Land the work on staging and open a pull" >&2
+      echo "  request from staging into main instead:" >&2
+      echo "" >&2
+      echo "    git checkout staging && git pull origin staging" >&2
+      echo "    git checkout -b feature/your-task" >&2
+      echo "" >&2
+      echo "  If you genuinely need to bypass this, use --no-verify and be sure." >&2
+      echo "" >&2
+      exit 1
+      ;;
+  esac
+done
+
+exit 0

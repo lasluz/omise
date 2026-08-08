@@ -10,6 +10,7 @@
     "packages/*"
   ],
   "scripts": {
+    "postinstall": "git config core.hooksPath .githooks || true",
     "typecheck": "yarn workspaces foreach -A run typecheck",
     "build": "yarn workspaces foreach -A --topological run build",
     "test": "yarn workspaces foreach -A run test"
