@@ -8,8 +8,11 @@ Status: **P1 + P2A + P2B shipped** (CR groundwork + tier pricing proven live;
 price integrity/audit per `docs/adr/0002-pablo-price-integrity.md`; dedicated
 "Precios" admin screen) · P3 storefront es/checkout-1-pantalla [todo] ·
 P4 ADR gate final de produce [todo].
-Brief: `pablo-costa-rica-produce-dev-agent-prompt.md` (Downloads); questions
-for the client: `sales/clients/pablo/discovery.md`.
+Decisions: [`docs/decisions.md`](../../decisions.md) (index) — this file is a
+build log, the ADRs are authoritative. Questions for the client:
+`sales/clients/pablo/discovery.md`. (The original brief lived at
+`pablo-costa-rica-produce-dev-agent-prompt.md` in someone's Downloads folder
+and is not available in the repo.)
 
 ## Decision log
 
@@ -43,9 +46,11 @@ lists or a custom module — deferred until Pablo answers.
 
 ### Units of sale = variants with a "Presentación" option [shipped]
 
-Kg / unidad / caja / bandeja / saco / rollo are product variants (option
-"Presentación"), each with its own three tier prices — exactly the shape the
-per-tier price lists need. Variable FINAL weight (settle-after-weighing) is
+Kg / unidad / caja / bandeja / saco / rollo **/ malla** are product variants
+(option "Presentación"), each with its own three tier prices — exactly the
+shape the per-tier price lists need. Canonical list and its open questions:
+[ADR-0009](../../adr/0009-units-of-sale-as-variants.md) (`malla` is supported
+but not yet in the seed; the definitive list is pending the client). Variable FINAL weight (settle-after-weighing) is
 NOT modeled; if discovery Q10/Q11 answer yes, that becomes an
 authorize-then-capture + order-edit workstream (the weakest Medusa fit per
 ADR-0001 Q7).
@@ -57,12 +62,22 @@ is discovery Q18; with tracking on and no stock levels, carts hard-fail
 ("not associated with any stock location"), so off is both the safe default
 and the honest model. Revisit when Q18 is answered.
 
-### Payments deferred [decided]
+### ~~Payments deferred~~ [SUPERSEDED]
 
-First slice ends at order submission via `pp_system_default` (order visible
-to Pablo, payment settled outside the system — cash/SINPE/transfer, discovery
-Q12–13). No Stripe for this client; ONVO/Tilopay/SINPE evaluation is a later
-decision note per the playbook's CR research.
+> **Superseded by [ADR-0003](../../adr/0003-pablo-onvo-charge-moment.md) and
+> [ADR-0005](../../adr/0005-payment-gateway-onvo.md).** The evaluation this
+> section deferred has happened: the gateway is **ONVO Pay**, and payment is
+> taken **inside** the system after Pablo approves the order — not settled
+> outside it.
+>
+> Still true: no Stripe for this client (it does not serve Costa Rican
+> merchants), and the first slice did end at order submission via
+> `pp_system_default`.
+
+Original text: first slice ends at order submission via `pp_system_default`
+(order visible to Pablo, payment settled outside the system — cash/SINPE/
+transfer, discovery Q12–13). No Stripe for this client; ONVO/Tilopay/SINPE
+evaluation is a later decision note per the playbook's CR research.
 
 ## Seed / operational notes
 
@@ -205,8 +220,14 @@ Hogar/Regular/Especial, peso FIJO, Pablo aprueba, 4 provincias, mínimo
 
 ## Next phases
 
-- **P3.6**: sandbox ONVO real (llaves de Pablo) + página de pago
-  `/pedido/:token/pagar` + eventos `checkout-session.succeeded`.
+- **P3.6**: sandbox ONVO real (llaves del **desarrollador** primero — ver
+  [ADR-0005](../../adr/0005-payment-gateway-onvo.md); las de Pablo antes de
+  producción) + página de pago `/pedido/:token/pagar` con token opaco de 256
+  bits ([ADR-0008](../../adr/0008-payment-page-route-and-token.md)) + eventos
+  `checkout-session.succeeded` y `mobile-transfer.received`. Registrar ONVO
+  como `AbstractPaymentProvider`
+  ([ADR-0006](../../adr/0006-onvo-as-medusa-payment-provider.md)) es
+  prerrequisito.
 - **P4**: gate final del vertical produce (12 preguntas del brief P3),
   notificaciones al cliente (WhatsApp manual hoy), UI de cola para Pablo
   dentro del Admin (hoy vía API/Admin nativo).

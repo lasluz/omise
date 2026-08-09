@@ -1,122 +1,70 @@
-# Architecture Decisions
+# Decision index
 
-> A record of decisions made and why. Prevents re-litigating settled questions and lets any new developer or agent understand the reasoning without reconstructing it.
+> **This file is an index. It holds no rationale.**
 >
-> Format: date · decision · alternatives considered · rationale · consequences.
+> Every architectural decision lives in its own numbered record under
+> `docs/adr/`. One decision per file, so two people and their agents can add
+> records in parallel without fighting over one document, and so a decision can
+> be cited by a stable id (`ADR-0006`) rather than by a section that moves.
+>
+> Commercial and operational decisions — payouts, account ownership, scope,
+> branching — live in [`business-decisions.md`](business-decisions.md).
+>
+> **Adding a decision:** create `docs/adr/00NN-kebab-title.md` with
+> `status` and `date` frontmatter, then add one row here. Never delete a
+> record — supersede it and say which one replaces it.
 
----
+## Statuses
 
-## 2026-08 — Payment gateway: ONVO Pay
+| Status | Meaning |
+|---|---|
+| `accepted` | Decided and reflected in the code |
+| `accepted, not implemented` | Decided; the code does not do this yet |
+| `accepted — BLOCKS PRODUCTION` | Decided; must be resolved before real orders |
+| `superseded` | Replaced; kept for the reasoning |
 
-**Decision:** ONVO Pay as the sole payment gateway.
+## Records
 
-**Alternatives considered:** Tilopay, GreenPay, BAC Credomatic, PayPal, Stripe.
+| # | Title | Status | One line |
+|---|---|---|---|
+| [0001](adr/0001-medusa-decision.md) | Medusa v2 as the commerce foundation | `accepted` | Gate closed; the Stripe drill criterion is superseded |
+| [0002](adr/0002-pablo-price-integrity.md) | Historical price integrity, applied tier, price audit | `accepted` | An order keeps the price it was bought at, forever |
+| [0003](adr/0003-pablo-onvo-charge-moment.md) | ONVO charge moment: approve, then pay | `accepted` | No charge at checkout; payment opens after Pablo approves |
+| [0004](adr/0004-stock-model-not-order-cycles.md) | Stock with an availability toggle, not order cycles | `accepted` | Held inventory, on/off per product, no unit counting |
+| [0005](adr/0005-payment-gateway-onvo.md) | Payment gateway: ONVO Pay | `accepted` | Lowest SINPE commission; Stripe cannot serve Costa Rica |
+| [0006](adr/0006-onvo-as-medusa-payment-provider.md) | ONVO as a Medusa `AbstractPaymentProvider` | **`accepted, not implemented`** | 2–3 days of work; until then Medusa shows every order unpaid |
+| [0007](adr/0007-sinpe-primary-method-on-payment-page.md) | SINPE primary, chosen on the payment page | `accepted` | Method selection is post-approval, never at checkout |
+| [0008](adr/0008-payment-page-route-and-token.md) | Payment page route and access token | `accepted` | `/pedido/:token/pagar` with a 256-bit opaque token |
+| [0009](adr/0009-units-of-sale-as-variants.md) | Units of sale are product variants | `accepted` | Definitive unit list still pending client confirmation |
+| [0010](adr/0010-tier-customers-order-via-admin.md) | Tier customers order through the Admin | `accepted` | Only hogar pricing is public; wholesale is manual, on credit |
+| [0011](adr/0011-hosting-railway.md) | Hosting: Railway | `accepted` | Supersedes the AWS proposal; ~$240–320/year |
+| [0012](adr/0012-iva-rate-is-a-development-fixture.md) | The IVA rate is a development fixture | **`BLOCKS PRODUCTION`** | CABYS classification decides 1% vs 13% per product |
+| [0013](adr/0013-minimum-order-pre-tax.md) | Minimum order ₡20,000 on the pre-tax subtotal | `accepted` | Confirmed pre-IVA by the client |
+| [0014](adr/0014-redis-required-before-production.md) | Redis required before real orders | **`BLOCKS PRODUCTION`** | In-memory event bus loses payment webhooks on restart |
 
-**Rationale:** Lowest SINPE Móvil commission on the market (1.5% vs. Tilopay's 2%), no monthly or setup fee, modern REST API with sandbox and JS SDK, embedded checkout. BAC has a better card rate but requires bank affiliation and a setup fee that isn't justified at this volume. Stripe does not support merchants in Costa Rica.
+## Blocking production
 
-**Consequences:** The Medusa payment provider must be written from scratch — no official ONVO plugin exists.
+Two records must be resolved before real orders are accepted:
+[ADR-0012](adr/0012-iva-rate-is-a-development-fixture.md) (VAT treatment per
+product) and [ADR-0014](adr/0014-redis-required-before-production.md) (durable
+events and workflows).
 
----
+[ADR-0006](adr/0006-onvo-as-medusa-payment-provider.md) is not a production
+blocker in the same sense — it is decided work that has not been done, and it
+is on the critical path to taking any payment at all.
 
-## 2026-08 — SINPE Móvil as the primary payment method
+## Open questions
 
-**Decision:** SINPE Móvil is visually dominant and preselected at checkout. Card is the secondary option.
+Not yet decided. Each needs the client.
 
-**Rationale:** ~76% of Costa Rican adults use SINPE Móvil. On a ₡25,000 order, card costs roughly 3× what SINPE costs. Visual hierarchy shifts volume toward the cheaper method without removing customer choice.
+- **Unit of sale for celery** — see [ADR-0009](adr/0009-units-of-sale-as-variants.md)
+- **Definitive list of units** actually sold — see [ADR-0009](adr/0009-units-of-sale-as-variants.md)
+- **CABYS classification per product** — the accountant's responsibility, see [ADR-0012](adr/0012-iva-rate-is-a-development-fixture.md)
+- **Route terms and conditions** — client to author
+- **Whether the client records purchase costs** — prerequisite for any margin analytics
+- **Prices shown VAT-inclusive or VAT-exclusive** — display only, does not affect the price snapshot
 
-**Consequences:** SINPE Móvil is asynchronous — it requires an intermediate awaiting-payment state with a timeout. Partial capture (authorize one amount, capture less) works on card only.
-
----
-
-## 2026-08 — Payout frequency: weekly
-
-**Decision:** Weekly payouts, not daily.
-
-**Rationale:** ONVO charges ~$3 per payout, not per sale. Daily payouts cost ~$90/month in transfer fees alone.
-
----
-
-## 2026-08 — ONVO account ownership
-
-**Decision:** The merchant account is opened in the name of Notorious Fruits, under the business's tax ID, settling to the business's bank account. The developer is never the account holder and never receives funds.
-
-**Rationale:** Tax withholdings (VAT and the 1.77% income tax withholding) are reported against the account holder's tax ID. If the account were in the developer's name, that revenue would legally be the developer's income before the tax authority. ONVO is also registered with SUGEF, and anti-money-laundering regulation specifically targets third parties receiving funds on someone else's behalf. Chargebacks likewise land on the account holder.
-
-**Consequences:** The developer needs only three credentials: publishable key, secret key, and webhook signing secret. Test keys (`onvo_test_`) may belong to the developer's account; production keys (`onvo_live_`) must come from the client's account.
-
----
-
-## 2026-08 — Business model: stock, not order cycles
-
-**Decision:** Standard e-commerce with inventory tracking.
-
-**Alternative considered:** Order cycles with a purchase window, consolidated market shopping list, and post-purchase reconciliation.
-
-**Rationale:** The cycle model assumed the business sold first and bought afterward. The client confirmed he has a warehouse, holds inventory, gets roughly a week of price stability from suppliers, and updates prices once or twice a week. That removes the need for cycles, market lists, partial capture for short-fills, and store credit.
-
-**Consequences:** Substantially simplifies scope and makes a standard commerce framework a good fit.
-
----
-
-## 2026-08 — Framework: Medusa v2
-
-**Decision:** Medusa v2 as the commerce backend.
-
-**Alternative considered:** Custom Next.js + Supabase build.
-
-**Rationale:** With a standard stock model, Medusa natively handles catalog, variants, cart, orders, and admin. The Admin covers much of the order and product management work. Units of sale (kilo, rollo, malla, bandeja) and pricing tiers map cleanly onto variants, customer groups, and price lists.
-
-**Trade-off accepted:** the ONVO payment provider must be written by hand, infrastructure is heavier than a serverless stack, and there is a learning curve.
-
-**Consequences:** The backend is a persistent Node process. It cannot run on AWS Amplify — it requires a container, Postgres, and Redis running continuously.
-
----
-
-## 2026-08 — ONVO registered as a Medusa AbstractPaymentProvider
-
-**Decision:** ONVO is registered as a native Medusa payment provider, extending `AbstractPaymentProvider`.
-
-**Alternative considered:** Handling payments outside Medusa's model with custom logic.
-
-**Rationale:** If it sits outside, the Medusa Admin shows every order as unpaid permanently, financial reconciliation lives in a parallel system, and every future money-touching feature has to be built against two sources of truth. That's 2–3 days of work now versus permanent debt.
-
-**Consequences:** Requires implementing Medusa's full contract: authorize, capture, refund, payment sessions, and webhooks. Additional benefit: the provider becomes reusable for future Costa Rican clients.
-
----
-
-## 2026-08 — Hosting: Railway
-
-**Decision:** Railway for the backend, Postgres, and Redis.
-
-**Alternatives considered:** AWS (Fargate + ALB + RDS + ElastiCache), a VPS with Docker Compose, Render.
-
-**Rationale:** AWS with that architecture costs ~$720–1,100/year, far beyond budget. A VPS costs ~$80/year but shifts backups, patching, and monitoring onto the developer — who has no server administration experience and no monthly retainer covering that work. Railway lands around $240–320/year and includes managed Postgres and Redis with backups, automatic restarts, and Git-based deploys. The delta versus a VPS is roughly $14/month.
-
-**Consequences:** Railway bills by usage with no automatic cap. Spending limits and alerts must be configured on day one. Monthly cost is variable, not fixed.
-
----
-
-## 2026-08 — Branching model
-
-**Decision:** `staging` is the integration branch and the repository default. `main` is production and is only updated via PR from `staging`.
-
-**Rationale:** Consistent with the team's other projects. Allows verified work to accumulate before reaching production.
-
----
-
-## 2026-08 — Electronic invoicing: out of MVP scope
-
-**Decision:** Electronic invoicing is not implemented in phase one.
-
-**Rationale:** Costa Rica's v4.4 e-invoicing is mandatory and introduced 146 technical changes to the XML schema. It requires cryptographic keys from the tax authority, CABYS codes per product, CIIU codes for both parties, and integration with a certified provider. CABYS classification for produce determines VAT treatment, so an error is a tax problem, not a bug. This is a compliance project, not a feature.
-
-**Consequences:** The data model is designed now to accommodate the fields invoicing will need — CABYS code, unit of measure, customer tax ID, activity code — so the future integration is a connection rather than a rewrite. CABYS classification is the client's accountant's responsibility.
-
----
-
-## Open decisions
-
-- Unit of sale for celery (unconfirmed with the client)
-- Which four provinces exactly are served
-- Route terms and conditions content (client to author)
-- Whether the client will record purchase costs — a prerequisite for any margin analytics
+Resolved in the 2026-08 reconciliation, previously listed here as open: the
+four delivery provinces (San José, Alajuela, Cartago, Heredia — confirmed and
+enforced in code) and whether the minimum is pre- or post-IVA
+([ADR-0013](adr/0013-minimum-order-pre-tax.md)).

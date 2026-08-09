@@ -149,20 +149,32 @@ The ONVO payment provider is custom; there is no official Medusa plugin. It is r
 - SINPE Móvil confirmation is **asynchronous**; orders need an intermediate awaiting-payment state with a timeout
 - The ONVO payment intent ID is persisted on the order — it is the only link between our database and the gateway
 - Partial capture works on card only, never on SINPE Móvil
-- Test keys (`onvo_test_`) in development. Production keys belong to the client's account and are never in the repo
+- Test keys (`onvo_test_`) in development, from the **developer's** account. The flow is re-tested against the **client's** sandbox keys before go-live. Production keys (`onvo_live_`) belong to the client and are never in the repo (ADR-0005)
+
+**Charge moment — do not get this backwards (ADR-0003):**
+
+- **Checkout takes no money and offers no payment methods.** It submits the
+  order for review.
+- Payment opens **after Pablo approves**, on `/pedido/:token/pagar` — an opaque
+  256-bit token, never the order id, which is enumerable (ADR-0008)
+- **The payment method chooser lives on that page**, with SINPE preselected and
+  card secondary (ADR-0007)
+- That page must have **no side effects on `GET`**: WhatsApp fetches the URL to
+  build a link preview
 
 ---
 
 ## Business rules
 
-- **Minimum order:** ₡20,000
+- **Minimum order:** ₡20,000, measured on the product subtotal **before IVA** (ADR-0013)
 - **Shipping:** free
-- **Delivery:** four provinces only
-- **IVA:** displayed separately from the subtotal
+- **Delivery:** four provinces only — San José, Alajuela, Cartago, Heredia (confirmed)
+- **IVA:** displayed separately from the subtotal. The current rate is a **development fixture** — do not treat it as a tax rule (ADR-0012)
 - **Pricing tiers:** hogar (public storefront), regular, especial. Only hogar pricing is exposed publicly
-- **Tier customers** order via manual entry by the client and pay on 15–30 day credit — they do not pay through the storefront
+- **Tier customers** order via manual entry by the client and pay on 15–30 day credit — they do not pay through the storefront (ADR-0010)
 - **Historical price integrity:** an order always reflects the price at time of purchase, never the current price
-- **Units of sale:** kilo, unidad, rollo, malla, bandeja. The unit is not cosmetic — it drives catalog cards, cart lines, and quantity steppers
+- **Availability** is an on/off switch per product, **not a unit count**. Inventory tracking is deliberately off (ADR-0004)
+- **Units of sale:** kilo, unidad, caja, bandeja, saco, rollo, malla. The unit is not cosmetic — it drives catalog cards, cart lines, and quantity steppers. The definitive list is still pending client confirmation (ADR-0009)
 
 ---
 
@@ -203,9 +215,19 @@ apps/commerce/          Medusa backend
   src/admin/            Admin extensions (Precios screen)
   medusa-config.ts      Module registration
 apps/storefront/        Next.js storefront
-docs/decisiones.md      Architecture decisions and rationale
-docs/spec-catalogo.md   Catalog UI specification
+docs/decisions.md          Decision INDEX — number, title, status, one line
+docs/adr/                  The decisions themselves, one per file
+docs/business-decisions.md Commercial and operational decisions
+docs/spec-catalogo.md      Catalog UI specification
 ```
+
+Read `docs/decisions.md` first and follow the link to the record you need. Do
+not re-litigate anything marked `accepted`. Two records **block production**:
+ADR-0012 (per-product VAT treatment) and ADR-0014 (Redis).
+
+Archived under `docs/*/archive/` are documents that are **superseded and must
+not be built from** — notably the AWS deployment proposal and the white-label
+accelerator brief.
 
 ---
 
