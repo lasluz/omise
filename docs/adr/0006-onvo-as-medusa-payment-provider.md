@@ -17,10 +17,9 @@ date: 2026-08
 > provider's HTTP client. The sandbox round-trip is blocked on a working
 > tunnel — see the webhook section of the root README.
 >
-> Two items from "Open work" below are done: refunds now exist, and the webhook
-> validates the received amount against the expected one. **The idempotency
-> race is still open** — the check-then-insert in `/hooks/onvo` is not
-> transactional, so two simultaneous deliveries can still both pass the check.
+> All three items under "Open work" below are now done: refunds exist, the
+> webhook validates the received amount, and the idempotency race is closed by
+> claiming the ledger row before any side effect.
 
 ## Context
 
@@ -79,7 +78,14 @@ These are live defects until this ADR is implemented:
   an intent paid short would still mark the order `PAID`.~~ **DONE**: a
   mismatch parks the payment as `amount_mismatch`, never reaches `PAID`, and is
   acknowledged with 200 because retrying cannot fix it — it needs a human.
-- **STILL OPEN** — Webhook idempotency is check-then-insert without a
-  transaction; two simultaneous deliveries can both pass the check. Deliberately
-  left for its own change, since the fix belongs in the module's transaction
-  handling rather than the route.
+- ~~Webhook idempotency is check-then-insert without a transaction; two
+  simultaneous deliveries can both pass the check.~~ **DONE**: the ledger row is
+  now inserted *before* any side effect, and the unique index on `event_key`
+  decides the winner. The claim is released if processing throws, so a genuine
+  failure can still be retried instead of being swallowed as "already seen".
+
+  Measured, not assumed: five simultaneous deliveries of one event against the
+  old code produced **one 200 and four 500s**, each of the five having already
+  marked the order PAID and run the capture before colliding on the ledger
+  insert. ONVO retries 500s, so this compounded. The regression test fires the
+  same five and asserts exactly one winner and one ledger row.

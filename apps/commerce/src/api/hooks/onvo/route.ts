@@ -12,9 +12,18 @@ import { setPaymentState } from "../../../utils/pablo-order-flow"
  * Security notes, honest about provider limits (ADR-0003): ONVO verifies via
  * a shared secret in X-Webhook-Secret (no HMAC signature). We compare in
  * constant time and require the secret to be configured; without it every
- * delivery is rejected. Idempotency: one onvo_event row per (type, intent) —
- * duplicates and out-of-order deliveries are acknowledged with 200 but cause
- * zero side effects.
+ * delivery is rejected.
+ *
+ * Idempotency: one onvo_event row per (type, intent). The row is INSERTED
+ * BEFORE any side effect and the database's unique index on `event_key` is
+ * what decides the winner — a losing concurrent delivery gets a unique
+ * violation and stops there. Checking first and inserting after would let two
+ * simultaneous deliveries both read "not seen" and both charge ahead; ONVO
+ * retries deliveries and its documentation requires idempotent processing, so
+ * that race is a real double-capture, not a theoretical one.
+ *
+ * The claim is released again if processing throws, so a failed delivery can
+ * still be retried rather than being permanently swallowed as "already seen".
  *
  * This stays the single URL registered in the ONVO dashboard, and additionally
  * hands the event to the native payment provider (ADR-0006) so Medusa's own
@@ -37,6 +46,18 @@ function secretMatches(header: string | undefined, secret: string): boolean {
   return a.length === b.length && timingSafeEqual(a, b)
 }
 
+/**
+ * A Postgres unique violation (23505), however the ORM wrapped it. This is the
+ * signal that another delivery of the same event won the race — not an error
+ * worth surfacing.
+ */
+function isUniqueViolation(e: unknown): boolean {
+  const err = e as { code?: string; message?: string; cause?: { code?: string } }
+  if (err?.code === "23505" || err?.cause?.code === "23505") return true
+  const message = String(err?.message ?? "")
+  return /duplicate key|unique constraint|already exists/i.test(message)
+}
+
 export async function POST(req: MedusaRequest, res: MedusaResponse) {
   const logger = req.scope.resolve(ContainerRegistrationKeys.LOGGER)
   const secret = process.env.ONVO_WEBHOOK_SECRET
@@ -57,15 +78,57 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
   const intentId = body.data?.id ?? null
   const onvo = req.scope.resolve<OnvoModuleService>(ONVO_MODULE)
 
-  // Idempotency ledger first: repeated (type, intent) → acknowledged no-op.
+  // Claim the event before doing anything: the unique index on event_key is
+  // the lock. Losing this insert means another delivery is already handling it.
   const eventKey = `${type}:${intentId ?? "none"}`
-  const seen = await onvo.listOnvoEvents({ event_key: eventKey })
-  if (seen.length > 0) {
-    logger.info(`onvo-webhook: duplicado ignorado (${eventKey})`)
-    res.json({ received: true, duplicate: true })
-    return
+  let claim: { id: string }
+  try {
+    const created = await onvo.createOnvoEvents({
+      event_key: eventKey,
+      type,
+      payment_intent_id: intentId,
+      order_id: null,
+    })
+    claim = (Array.isArray(created) ? created[0] : created) as { id: string }
+  } catch (e) {
+    if (isUniqueViolation(e)) {
+      logger.info(`onvo-webhook: duplicado ignorado (${eventKey})`)
+      res.json({ received: true, duplicate: true })
+      return
+    }
+    throw e
   }
 
+  try {
+    await handleEvent(req, res, { onvo, logger, body, type, intentId, eventKey, claim })
+  } catch (e) {
+    // Release the claim so ONVO's retry is not swallowed as "already seen".
+    await onvo.deleteOnvoEvents([claim.id]).catch(() => {
+      logger.error(
+        `onvo-webhook: no se pudo liberar el registro ${eventKey} — ` +
+          `un reintento de ONVO se ignorará como duplicado`,
+      )
+    })
+    throw e
+  }
+}
+
+type HandleContext = {
+  onvo: OnvoModuleService
+  logger: { info: (m: string) => void; warn: (m: string) => void; error: (m: string) => void }
+  body: OnvoWebhookBody
+  type: string
+  intentId: string | null
+  eventKey: string
+  claim: { id: string }
+}
+
+/** The actual side effects, run under a claim that is released if this throws. */
+async function handleEvent(
+  req: MedusaRequest,
+  res: MedusaResponse,
+  { onvo, logger, body, type, intentId, claim }: HandleContext,
+): Promise<void> {
   let orderId: string | null = null
   if (intentId && (type === "payment-intent.succeeded" || type === "payment-intent.failed" || type === "payment-intent.deferred")) {
     const payments = await onvo.listOnvoPayments({ payment_intent_id: intentId })
@@ -85,13 +148,9 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
             `esperado ${expected}, recibido ${reported}. Pedido ${payment.order_id} NO se marca PAID.`,
         )
         await onvo.updateOnvoPayments({ id: payment.id, status: "amount_mismatch", last_event_type: type })
-        await onvo.createOnvoEvents({
-          event_key: eventKey,
-          type,
-          payment_intent_id: intentId,
-          order_id: orderId,
-        })
-        // 200: retrying will not change a mismatch — it needs a human.
+        await onvo.updateOnvoEvents({ id: claim.id, order_id: orderId })
+        // 200 and the claim is KEPT: retrying will not change a mismatch — it
+        // needs a human, and re-running this on every retry helps nobody.
         res.json({ received: true, amount_mismatch: true })
         return
       }
@@ -115,12 +174,10 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
 
   const processed = await processInMedusaPayments(req, body, logger)
 
-  await onvo.createOnvoEvents({
-    event_key: eventKey,
-    type,
-    payment_intent_id: intentId,
-    order_id: orderId,
-  })
+  // Backfill the order the claim turned out to belong to.
+  if (orderId) {
+    await onvo.updateOnvoEvents({ id: claim.id, order_id: orderId })
+  }
   res.json({ received: true, ...(processed ? { medusa_action: processed } : {}) })
 }
 
