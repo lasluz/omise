@@ -1,13 +1,30 @@
 ---
-status: in-progress
+status: accepted
+date: 2026-08
 ---
 
 # ADR 0001 — Is Medusa v2 the default foundation for omise?
 
-Status summary: **conditionally accepted** — 11 of the 14 spike proofs
-verified live; the three Stripe-dependent proofs (webhook truth, webhook
-idempotency, live payment states) are built but unverified pending Stripe test
-credentials. The gate does not close until those drills run.
+Status: **accepted** (gate closed 2026-08).
+
+> **Gate closed; the Stripe criterion is superseded.** This ADR originally
+> withheld acceptance pending three live Stripe drills. That condition no
+> longer applies: Stripe does not serve Costa Rican merchants and has been
+> dropped from this project ([ADR-0005](0005-payment-gateway-onvo.md)), so the
+> drills can never run as written.
+>
+> The underlying question — *does Medusa hold up?* — has since been answered by
+> the project itself rather than by a spike: catalog, cart, authoritative
+> totals, orders, tier pricing, a custom admin screen, a custom order state
+> machine and 27 passing integration tests all run on it.
+>
+> The webhook properties those drills were meant to prove (webhook as source of
+> truth, idempotency, failed-payment path) are now proven against **ONVO**
+> instead — see [ADR-0003](0003-pablo-onvo-charge-moment.md). What remains
+> genuinely unverified is live gateway payment, blocked on sandbox credentials,
+> and tracked in [ADR-0006](0006-onvo-as-medusa-payment-provider.md).
+>
+> The historical gate answers below are preserved as written.
 
 Guiding principle (from the playbook): *Medusa wins when the commerce model is
 standard; a custom stack wins when the operational model is the product.*
@@ -55,7 +72,8 @@ Postgres 16 (Docker, :5442), **no Redis**, Yarn 4 workspaces, Next 16 storefront
    **Yes.** [verified] Two independent processes with separate env and
    independent production builds (`medusa build` 14s, `next build` clean). No
    shared state beyond the DB each client owns. AWS proposal:
-   `docs/architecture/aws-deployment.md` (storefront on Amplify Hosting,
+   `docs/architecture/archive/aws-deployment.md` — since superseded by
+   [ADR-0011](0011-hosting-railway.md) (storefront on Amplify Hosting,
    Medusa on ECS Fargate + RDS, per-client isolation).
 
 7. **What breaks for produce distribution?**
@@ -93,6 +111,9 @@ Postgres 16 (Docker, :5442), **no Redis**, Yarn 4 workspaces, Next 16 storefront
 
 ## Redis decision (spike scope)
 
+> Superseded: the record this section demands now exists as
+> [ADR-0014](0014-redis-required-before-production.md).
+
 Not needed for development — verified: with no `REDIS_URL`, Medusa boots with
 in-memory fallbacks (log evidence: "fake redis instance", "Local Event Bus
 installed", "Locking module: in-memory") and events/subscribers/workflows all
@@ -114,7 +135,12 @@ events, workflow retries, server/worker split, locking, measured caching).
   same backend, same build.
 - Builds: `medusa build` and `next build` both green, independent.
 
-## Unproven (blocked on Stripe test credentials)
+## Unproven (blocked on Stripe test credentials) — SUPERSEDED
+
+> Stripe is out of this project. These four items were re-proven against ONVO
+> where possible; see [ADR-0003](0003-pablo-onvo-charge-moment.md) for the
+> webhook evidence and [ADR-0006](0006-onvo-as-medusa-payment-provider.md) for
+> what is still genuinely untested (live intent creation, refunds).
 
 - Webhook as source of truth (closed-tab payment still lands the order).
 - Duplicate/out-of-order webhook idempotency.

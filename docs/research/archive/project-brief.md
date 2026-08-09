@@ -1,4 +1,37 @@
-# Dev Agent Prompt — White-Label Commerce Platform
+---
+status: superseded
+date: 2026-08
+---
+
+# Dev Agent Prompt — White-Label Commerce Platform — SUPERSEDED
+
+> **SUPERSEDED. This is not the brief for Notorious Fruits.**
+>
+> This is the founding prompt for `omise`, the white-label commerce
+> **accelerator**. Notorious Fruits began as a vertical slice inside it and is
+> now the actual project. The two have diverged so far that following this
+> document will produce the wrong system.
+>
+> **Do not build from this document.** Concretely, it contradicts current
+> reality on:
+>
+> | This document says | Current decision |
+> |---|---|
+> | AWS is the default production target | Railway — [ADR-0011](../../adr/0011-hosting-railway.md) |
+> | Stripe is the first payment provider | ONVO Pay; Stripe cannot serve Costa Rica — [ADR-0005](../../adr/0005-payment-gateway-onvo.md) |
+> | Do not implement the Costa Rica pack or ONVO in phase 1 | Costa Rica and ONVO *are* the project |
+> | Build a boutique/jewelry reference store first | Produce distribution, in production |
+> | Promotions and customer accounts in the shared core | Both out of scope — `docs/business-decisions.md` |
+> | Instrument 14 analytics events from the start | Not in the MVP |
+>
+> It also references `/Users/milton/Downloads/ecommerce-project-playbook (1).pdf`,
+> a path that does not exist on any current machine.
+>
+> **Where to look instead:** `AGENTS.md` for how to work, `docs/decisions.md`
+> for the decision index, `docs/spec-catalogo.md` for the catalog spec.
+>
+> Kept because it records why Medusa was evaluated rather than assumed, and the
+> reusable-vs-client-specific distinction that still guides the repo layout.
 
 You are the lead engineer and product-architecture agent for a new standalone project. This project is **not part of Platru**.
 

@@ -1,8 +1,23 @@
 ---
-status: planned
+status: superseded
+superseded-by: docs/adr/0011-hosting-railway.md
+date: 2026-08
 ---
 
-# AWS deployment architecture (proposal)
+# AWS deployment architecture (proposal) — SUPERSEDED
+
+> **SUPERSEDED by [ADR-0011](../../adr/0011-hosting-railway.md): hosting is
+> Railway.** AWS with this architecture costs ~$720–1,100/year, far beyond the
+> project's budget.
+>
+> **Do not build from this document.** It is kept for one section that still
+> holds and shaped the Railway decision: *why Medusa cannot run on AWS Amplify*
+> — it is a long-running Node process, not a Lambda. That constraint is what
+> rules out every serverless host, Railway included for the backend service
+> shape.
+>
+> Nothing here was ever provisioned, and nothing in the codebase is coupled to
+> AWS — no SDK, no Terraform, no Amplify config.
 
 Status: **proposal** — written during the spike; nothing here is provisioned.
 Per-client isolation is the rule: each client gets their own deployment,

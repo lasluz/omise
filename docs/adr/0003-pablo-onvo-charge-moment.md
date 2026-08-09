@@ -1,6 +1,19 @@
 ---
-status: shipped
+status: accepted
+date: 2026-08
 ---
+
+> **Enmienda (reconciliación 2026-08).** Dos precisiones que antes vivían en
+> otros documentos y se contradecían entre sí:
+>
+> - **La selección de método de pago (SINPE preseleccionado, tarjeta
+>   secundaria) ocurre en la página de pago, NO en el checkout.** El checkout
+>   no cobra ni ofrece métodos. Detalle en
+>   [ADR-0007](0007-sinpe-primary-method-on-payment-page.md).
+> - **La ruta de la página de pago es `/pedido/:token/pagar`**, con un token
+>   opaco de 256 bits — nunca el id del pedido, que es enumerable. Detalle y
+>   justificación en [ADR-0008](0008-payment-page-route-and-token.md). Las
+>   menciones a `/pedido/:id/pagar` más abajo quedan superseded.
 
 > **Estado de implementación (P3.4, 2026-08-04):** flujo B construido — al
 > aprobar se crea el intent (si hay llaves) y el webhook `/hooks/onvo`
@@ -103,12 +116,14 @@ razón (obligatoria en REJECTED/CANCELLED) — la base de los KPIs pedidos
 
 ## Supuestos provisionales registrados
 
-1. **Mínimo ₡20.000 sobre subtotal de productos antes de IVA** (config
-   central, marcado en tests) — pendiente confirmar antes/después de IVA.
+1. ~~**Mínimo ₡20.000 sobre subtotal de productos antes de IVA** — pendiente
+   confirmar antes/después de IVA.~~ **RESUELTO**: confirmado pre-IVA por el
+   cliente (2026-08). Ver [ADR-0013](0013-minimum-order-pre-tax.md).
 2. **Tasa de IVA = fixture de desarrollo etiquetada**, no regla fiscal.
-   Bloqueante de producción: confirmar con Pablo y su contador la tasa/
-   categoría por tipo de producto y si hay facturación electrónica en la
-   primera salida.
+   Sigue siendo **bloqueante de producción**, pero por una razón más precisa
+   que la tasa: la clasificación CABYS por producto determina si aplica 1%
+   (canasta básica) o 13%. Ver
+   [ADR-0012](0012-iva-rate-is-a-development-fixture.md).
 3. Verificación de webhook por secreto compartido (límite de ONVO): se
    compensa con HTTPS, secreto fuerte, comparación constante e idempotencia
    estricta (tabla de eventos procesados).
