@@ -2,6 +2,41 @@ import { loadEnv, defineConfig } from '@medusajs/framework/utils'
 
 loadEnv(process.env.NODE_ENV || 'development', process.cwd())
 
+/**
+ * Payment providers register only when their keys exist, so the repo still
+ * boots from a fresh clone with zero secrets; `pp_system_default` always
+ * remains for dev flows. TEST keys only during development — the merchant
+ * accounts (and their live keys) belong to the client.
+ */
+const paymentProviders = [
+  ...(process.env.STRIPE_API_KEY
+    ? [
+        {
+          resolve: "@medusajs/medusa/payment-stripe",
+          id: "stripe",
+          options: {
+            apiKey: process.env.STRIPE_API_KEY,
+            webhookSecret: process.env.STRIPE_WEBHOOK_SECRET,
+          },
+        },
+      ]
+    : []),
+  // ONVO as a native provider (ADR-0006) — without it Medusa never records a
+  // payment and every order reads `not_paid` however much money arrived.
+  ...(process.env.ONVO_SECRET_KEY
+    ? [
+        {
+          resolve: "./src/modules/onvo-payment",
+          id: "onvo",
+          options: {
+            secretKey: process.env.ONVO_SECRET_KEY,
+            apiUrl: process.env.ONVO_API_URL,
+          },
+        },
+      ]
+    : []),
+]
+
 module.exports = defineConfig({
   projectConfig: {
     databaseUrl: process.env.DATABASE_URL,
@@ -26,26 +61,11 @@ module.exports = defineConfig({
     {
       resolve: "./src/modules/onvo",
     },
-    // Stripe registers only when keys exist so the repo boots with zero
-    // secrets; pp_system_default always remains for dev flows. TEST keys only
-    // during development — the merchant account (and its live keys) belongs
-    // to the client.
-    ...(process.env.STRIPE_API_KEY
+    ...(paymentProviders.length
       ? [
           {
             resolve: "@medusajs/medusa/payment",
-            options: {
-              providers: [
-                {
-                  resolve: "@medusajs/medusa/payment-stripe",
-                  id: "stripe",
-                  options: {
-                    apiKey: process.env.STRIPE_API_KEY,
-                    webhookSecret: process.env.STRIPE_WEBHOOK_SECRET,
-                  },
-                },
-              ],
-            },
+            options: { providers: paymentProviders },
           },
         ]
       : []),

@@ -1,13 +1,26 @@
 ---
-status: accepted, not implemented
+status: accepted, implemented
 date: 2026-08
 ---
 
 # ADR 0006 — ONVO registered as a Medusa `AbstractPaymentProvider`
 
-> **Status: accepted, NOT implemented.** The decision is settled; the code does
-> not reflect it yet. Estimated 2–3 days. Until it lands, everything under
-> "Consequences of not doing it" is the live behaviour of the system.
+> **Status: implemented (2026-08-08).** `src/modules/onvo-payment` implements
+> the full contract and registers as `pp_onvo_onvo` whenever `ONVO_SECRET_KEY`
+> is set; without the key nothing registers and `pp_system_default` remains, so
+> a fresh clone still boots with zero secrets. The `/hooks/onvo` route stays the
+> single URL registered in the ONVO dashboard and now also hands each event to
+> the provider, so Medusa's own `payment` records move with it. Covered by 28
+> unit tests against a faked ONVO plus the webhook integration tests.
+>
+> **Not yet exercised against real ONVO traffic.** Every test fakes the
+> provider's HTTP client. The sandbox round-trip is blocked on a working
+> tunnel — see the webhook section of the root README.
+>
+> Two items from "Open work" below are done: refunds now exist, and the webhook
+> validates the received amount against the expected one. **The idempotency
+> race is still open** — the check-then-insert in `/hooks/onvo` is not
+> transactional, so two simultaneous deliveries can still both pass the check.
 
 ## Context
 
@@ -59,9 +72,14 @@ These are live defects until this ADR is implemented:
 
 ## Open work when implemented
 
-- No refund code exists at all today, despite ADR-0003 relying on refunds for
-  the exceptional case.
-- The webhook does not validate the received amount against the expected one:
-  an intent paid short would still mark the order `PAID`.
-- Webhook idempotency is check-then-insert without a transaction; two
-  simultaneous deliveries can both pass the check.
+- ~~No refund code exists at all today, despite ADR-0003 relying on refunds for
+  the exceptional case.~~ **DONE**: `refundPayment` refunds in minor units and
+  keeps the intent id as the payment reference across repeated refunds.
+- ~~The webhook does not validate the received amount against the expected one:
+  an intent paid short would still mark the order `PAID`.~~ **DONE**: a
+  mismatch parks the payment as `amount_mismatch`, never reaches `PAID`, and is
+  acknowledged with 200 because retrying cannot fix it — it needs a human.
+- **STILL OPEN** — Webhook idempotency is check-then-insert without a
+  transaction; two simultaneous deliveries can both pass the check. Deliberately
+  left for its own change, since the fix belongs in the module's transaction
+  handling rather than the route.

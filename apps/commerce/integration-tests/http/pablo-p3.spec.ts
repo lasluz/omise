@@ -466,5 +466,62 @@ medusaIntegrationTestRunner({
       const payments = await onvo.listOnvoPayments({ payment_intent_id: "pi_test_2" })
       expect(payments[0]!.status).toBe("failed")
     })
+
+    it("webhook: an intent paid short is never marked PAID (ADR-0006)", async () => {
+      const order = await placeApprovedOrder()
+      const container = getContainer()
+      const onvo = container.resolve("onvo") as {
+        createOnvoPayments: (d: Record<string, unknown>) => Promise<unknown>
+        listOnvoPayments: (
+          f: Record<string, unknown>,
+        ) => Promise<{ status: string }[]>
+      }
+      await onvo.createOnvoPayments({
+        order_id: order.id,
+        payment_intent_id: "pi_short",
+        amount_minor: 2_260_000, // ₡22,600 expected
+        currency_code: "crc",
+        status: "pending",
+      })
+
+      const res = await api.post(
+        "/hooks/onvo",
+        {
+          type: "payment-intent.succeeded",
+          // ₡100 arrived against a ₡22,600 order.
+          data: { id: "pi_short", amount: 10_000 },
+        },
+        { headers: { "x-webhook-secret": "webhook_secret_test_pablo" } },
+      )
+
+      expect(res.data.amount_mismatch).toBe(true)
+      const md = await orderMeta(order.id)
+      expect(md.payment_state).not.toBe("PAID")
+      const payments = await onvo.listOnvoPayments({ payment_intent_id: "pi_short" })
+      expect(payments[0]!.status).toBe("amount_mismatch")
+    })
+
+    it("webhook: a matching amount still marks PAID", async () => {
+      const order = await placeApprovedOrder()
+      const container = getContainer()
+      const onvo = container.resolve("onvo") as {
+        createOnvoPayments: (d: Record<string, unknown>) => Promise<unknown>
+      }
+      await onvo.createOnvoPayments({
+        order_id: order.id,
+        payment_intent_id: "pi_exact",
+        amount_minor: 2_260_000,
+        currency_code: "crc",
+        status: "pending",
+      })
+
+      await api.post(
+        "/hooks/onvo",
+        { type: "payment-intent.succeeded", data: { id: "pi_exact", amount: 2_260_000 } },
+        { headers: { "x-webhook-secret": "webhook_secret_test_pablo" } },
+      )
+      const md = await orderMeta(order.id)
+      expect(md.payment_state).toBe("PAID")
+    })
   },
 })
