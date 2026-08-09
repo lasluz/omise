@@ -104,13 +104,14 @@ describe("initiatePayment", () => {
 })
 
 describe("authorizePayment", () => {
+  // The five states ONVO documents, plus requires_capture from the
+  // manual-capture page (card-only, ADR-0003).
   const cases: [OnvoIntentStatus, PaymentSessionStatus][] = [
     ["succeeded", PaymentSessionStatus.CAPTURED],
     ["requires_capture", PaymentSessionStatus.AUTHORIZED],
     ["processing", PaymentSessionStatus.PENDING_AUTHORIZATION],
     ["requires_payment_method", PaymentSessionStatus.PENDING_AUTHORIZATION],
     ["canceled", PaymentSessionStatus.CANCELED],
-    ["failed", PaymentSessionStatus.ERROR],
   ]
 
   it.each(cases)("maps ONVO %s to %s", async (onvoStatus, expected) => {
@@ -119,6 +120,28 @@ describe("authorizePayment", () => {
     })
     const out = await service.authorizePayment({ data: { id: "pi_1" } })
     expect(out.status).toBe(expected)
+  })
+
+  it("maps requires_action to REQUIRES_MORE so 3DS can be prompted", async () => {
+    const { service } = makeProvider({
+      retrieveIntent: jest.fn().mockResolvedValue(intent({ status: "requires_action" })),
+    })
+    const out = await service.authorizePayment({ data: { id: "pi_1" } })
+    // Not PENDING_AUTHORIZATION: that would leave the storefront with nothing
+    // to prompt and the card payment would hang forever.
+    expect(out.status).toBe(PaymentSessionStatus.REQUIRES_MORE)
+  })
+
+  it("treats an undocumented status as not-yet-paid rather than crashing", async () => {
+    const { service } = makeProvider({
+      retrieveIntent: jest.fn().mockResolvedValue(
+        // Cast on purpose: the union is strict so our own literals stay
+        // checked, and this simulates a state ONVO adds after we ship.
+        intent({ status: "some_future_onvo_state" as OnvoIntentStatus }),
+      ),
+    })
+    const out = await service.authorizePayment({ data: { id: "pi_1" } })
+    expect(out.status).toBe(PaymentSessionStatus.PENDING_AUTHORIZATION)
   })
 
   it("refuses a session with no ONVO intent id", async () => {

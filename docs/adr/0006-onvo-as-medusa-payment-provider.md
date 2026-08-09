@@ -17,6 +17,16 @@ date: 2026-08
 > provider's HTTP client. The sandbox round-trip is blocked on a working
 > tunnel — see the webhook section of the root README.
 >
+> **Intent states were reconciled against ONVO's docs on 2026-08-09.** The
+> first implementation guessed the lifecycle: it invented `requires_confirmation`
+> and `failed`, and missed `requires_action` (3DS), which fell through to
+> "pending" and would have left a card payment hanging with nothing for the
+> storefront to prompt. The documented set is `requires_payment_method`,
+> `requires_action`, `processing`, `succeeded`, `canceled`, plus
+> `requires_capture` for manual-capture card intents. There is no `failed`
+> state — a failed confirmation returns to `requires_payment_method`, and
+> failure reaches us as the `payment-intent.failed` webhook event instead.
+>
 > All three items under "Open work" below are now done: refunds exist, the
 > webhook validates the received amount, and the idempotency race is closed by
 > claiming the ledger row before any side effect.

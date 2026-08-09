@@ -12,15 +12,27 @@ import { MedusaError } from "@medusajs/framework/utils"
 
 export const DEFAULT_ONVO_API_URL = "https://api.onvopay.com/v1"
 
-/** ONVO payment-intent lifecycle, as documented (ADR-0003). */
+/**
+ * ONVO payment-intent lifecycle. The first five are the states ONVO documents
+ * on the payment-intents page; `requires_capture` comes from the manual-capture
+ * page and only ever appears for a card intent created with
+ * `captureMethod: "manual"` (ADR-0003).
+ *
+ * Note there is no `failed` status: ONVO documents that a failed confirmation
+ * returns the intent to `requires_payment_method`. Failure reaches us as the
+ * `payment-intent.failed` *webhook event*, not as an intent state.
+ *
+ * The union stays strict so a typo in one of our own literals is a compile
+ * error. Tolerance for states ONVO may add later lives in the mapper, which
+ * takes a plain string — see `toSessionStatus`.
+ */
 export type OnvoIntentStatus =
   | "requires_payment_method"
-  | "requires_confirmation"
-  | "requires_capture"
+  | "requires_action"
   | "processing"
   | "succeeded"
   | "canceled"
-  | "failed"
+  | "requires_capture"
 
 export type OnvoIntent = {
   id: string
