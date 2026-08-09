@@ -41,9 +41,14 @@ variant); the client marks a product available or sold out.
   credit, no packing/shopping lists.
 - A standard commerce framework becomes a good fit — this is what makes
   [ADR-0001](0001-medusa-decision.md) hold.
-- Overselling is possible in principle. Accepted: Pablo reviews every order
+- Overselling is possible in principle. ~~Accepted: Pablo reviews every order
   before approving it ([ADR-0003](0003-pablo-onvo-charge-moment.md)), so the
-  review step is the backstop that inventory counts would otherwise provide.
+  review step is the backstop that inventory counts would otherwise provide.~~
+  **Backstop replaced by [ADR-0015](0015-pay-at-checkout-two-state-orders.md):**
+  there is no review step any more, and none is needed. Pablo's warehouse is in
+  Mercado de Mayoreo — if he is short, he buys there, so there is essentially
+  always product. "Sold out" is reserved for genuine seasonal unavailability,
+  and an order that truly cannot be filled is refunded.
 - The availability toggle still needs a surface in the Admin. Not built yet.
 
 ## Correction

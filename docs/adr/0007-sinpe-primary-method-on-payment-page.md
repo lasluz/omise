@@ -1,7 +1,18 @@
 ---
-status: accepted
+status: accepted; location amended by 0015
 date: 2026-08
 ---
+
+> **Amended by [ADR-0015](0015-pay-at-checkout-two-state-orders.md).** The
+> decision — SINPE Móvil visually dominant and preselected, card secondary —
+> **stands unchanged**: it was argued from cost and visual hierarchy, not from
+> where the chooser lives.
+>
+> **Only the location moved.** The chooser is now at **checkout**, because that
+> is where money is taken. Every sentence below saying "never at checkout" is
+> inverted, and the "Correction" section at the end is itself now wrong: the
+> earlier documents that put the chooser at checkout had the right instinct,
+> and were wrong only against the approve-first flow that no longer exists.
 
 # ADR 0007 — SINPE Móvil is the primary method, chosen on the payment page
 

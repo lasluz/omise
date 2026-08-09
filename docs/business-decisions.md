@@ -90,10 +90,14 @@ a feature.
 
 Public catalog with search and category filters · guest cart and single-screen
 checkout · ₡20,000 minimum · IVA shown separately · free shipping · four
-provinces · order review queue with the operational state machine · three
-pricing tiers with historical price integrity · the Precios admin screen ·
-ONVO payment after approval (SINPE and card) · manual payment link over
-WhatsApp.
+provinces · three pricing tiers with historical price integrity · the Precios
+admin screen · **ONVO payment at checkout** (SINPE and card), with the order
+arriving already paid and moving `PENDING → DELIVERED` (ADR-0015).
+
+> Previously listed here: an *order review queue* with a five-state operational
+> machine, *payment after approval*, and a *manual payment link over WhatsApp*.
+> All three are superseded by ADR-0015 — the client rejected owner approval as
+> defeating the purpose of an online store.
 
 ### Out of scope — do not build without a written change order
 

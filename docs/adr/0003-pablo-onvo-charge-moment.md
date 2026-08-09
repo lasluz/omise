@@ -1,7 +1,26 @@
 ---
-status: accepted
+status: superseded by 0015
 date: 2026-08
 ---
+
+> # ⛔ SUPERSEDED by [ADR-0015](0015-pay-at-checkout-two-state-orders.md)
+>
+> **The charge moment and the state model below are no longer the design.** The
+> client rejected approve-then-pay on review: an online store whose owner must
+> approve every order defeats the point. Payment now happens **at checkout**,
+> and orders have two states — `PENDING → DELIVERED`. The approval step,
+> `PREPARING` and `OUT_FOR_DELIVERY` are gone.
+>
+> **What survives from this document**, and is still authoritative:
+> - The payment state axis (`NOT_STARTED → PAYMENT_PENDING → PAID | FAILED`).
+> - **The webhook is the only thing that confirms payment**, never the browser.
+> - The catalogue of confirmed ONVO capabilities and constraints under
+>   "Confirmed ONVO capabilities" — those are facts about the provider, not
+>   decisions, though see ADR-0006 for the intent lifecycle as later reconciled
+>   against ONVO's docs.
+>
+> Everything below about approval, option B, and the resulting operational
+> states is kept for the record only.
 
 > **Amendment (2026-08 reconciliation).** Three points that used to live in
 > other documents and contradicted each other:

@@ -1,7 +1,18 @@
 ---
-status: accepted
+status: superseded by 0015
 date: 2026-08
 ---
+
+> # ⛔ SUPERSEDED by [ADR-0015](0015-pay-at-checkout-two-state-orders.md)
+>
+> **This page does not exist and will not be built.** It was specified only
+> because payment happened *after* approval, on a link the customer had to come
+> back to. Payment now happens at checkout, so there is no link, no bearer
+> token, no expiry, no regeneration from the Admin, and no leaked-link exposure.
+>
+> Nothing here was ever implemented, so this costs no code — only the design.
+> Kept for the record, and because the token reasoning would apply again if a
+> "pay this later" link is ever reintroduced.
 
 # ADR 0008 — Payment page: route and access token
 

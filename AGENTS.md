@@ -151,16 +151,18 @@ The ONVO payment provider is custom; there is no official Medusa plugin. It is r
 - Partial capture works on card only, never on SINPE Móvil
 - Test keys (`onvo_test_`) in development, from the **developer's** account. The flow is re-tested against the **client's** sandbox keys before go-live. Production keys (`onvo_live_`) belong to the client and are never in the repo (ADR-0005)
 
-**Charge moment — do not get this backwards (ADR-0003):**
+**Charge moment — do not get this backwards (ADR-0015):**
 
-- **Checkout takes no money and offers no payment methods.** It submits the
-  order for review.
-- Payment opens **after Pablo approves**, on `/pedido/:token/pagar` — an opaque
-  256-bit token, never the order id, which is enumerable (ADR-0008)
-- **The payment method chooser lives on that page**, with SINPE preselected and
-  card secondary (ADR-0007)
-- That page must have **no side effects on `GET`**: WhatsApp fetches the URL to
-  build a link preview
+- **The customer pays at checkout.** The order reaches the Admin already paid.
+  Pablo approves nothing.
+- **The payment method chooser lives at checkout**, with SINPE preselected and
+  card secondary (ADR-0007, whose reasoning stands — only its location moved)
+- **Orders have two states: `PENDING → DELIVERED`**, plus `CANCELLED` with a
+  reason for the exceptional case
+- **The webhook is the only thing that confirms payment**, never the browser
+  redirect. This has never changed and is not negotiable
+- There is **no payment page and no payment link**. ADR-0008's
+  `/pedido/:token/pagar` is superseded and was never built — do not resurrect it
 
 ---
 
