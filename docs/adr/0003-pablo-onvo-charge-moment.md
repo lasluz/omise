@@ -3,136 +3,151 @@ status: accepted
 date: 2026-08
 ---
 
-> **Enmienda (reconciliación 2026-08).** Dos precisiones que antes vivían en
-> otros documentos y se contradecían entre sí:
+> **Amendment (2026-08 reconciliation).** Three points that used to live in
+> other documents and contradicted each other:
 >
-> - **La selección de método de pago (SINPE preseleccionado, tarjeta
->   secundaria) ocurre en la página de pago, NO en el checkout.** El checkout
->   no cobra ni ofrece métodos. Detalle en
->   [ADR-0007](0007-sinpe-primary-method-on-payment-page.md).
-> - **La ruta de la página de pago es `/pedido/:token/pagar`**, con un token
->   opaco de 256 bits — nunca el id del pedido, que es enumerable. Detalle y
->   justificación en [ADR-0008](0008-payment-page-route-and-token.md). Las
->   menciones a `/pedido/:id/pagar` más abajo quedan superseded.
+> - **Payment method selection (SINPE preselected, card secondary) happens on
+>   the payment page, NOT at checkout.** Checkout takes no money and offers no
+>   methods. Detail in [ADR-0007](0007-sinpe-primary-method-on-payment-page.md).
+> - **The payment page route is `/pedido/:token/pagar`**, with an opaque
+>   256-bit token — never the order id, which is enumerable. Mentions of
+>   `/pedido/:id/pagar` below are superseded.
+> - **The token's full lifecycle is specified in
+>   [ADR-0008](0008-payment-page-route-and-token.md)**: 72-hour expiry,
+>   invalidation on payment confirmation, Pablo regenerating from the Admin
+>   with only one live link at a time, the data-leak-free expired page, and
+>   exactly which order fields the payment page may render. It lives there
+>   rather than here to keep one decision in one file.
+>
+> **Sandbox credentials are no longer blocked.** The "reported blocker" section
+> at the end is superseded: development uses the *developer's* sandbox keys,
+> and the flow is re-tested against the client's keys before go-live — see
+> [ADR-0005](0005-payment-gateway-onvo.md).
 
-> **Estado de implementación (P3.4, 2026-08-04):** flujo B construido — al
-> aprobar se crea el intent (si hay llaves) y el webhook `/hooks/onvo`
-> (secreto constante-tiempo, idempotente por tabla `onvo_event`, ids
-> persistidos en `onvo_payment`) es la única fuente de verdad del pago;
-> probado con tests de integración (firma inválida 401, succeeded→PAID,
-> duplicado no-op, failed recuperable). **La creación real de intents queda
-> sin ejercitar hasta recibir las sandbox keys de la cuenta de Pablo** — sin
-> llaves el adaptador se declara deshabilitado y la aprobación sigue
-> funcionando con cobro manual.
+> **Implementation status (P3.4, 2026-08-04):** flow B is built — approval
+> creates the intent (when keys are present) and the `/hooks/onvo` webhook
+> (constant-time secret comparison, idempotent via the `onvo_event` table, ids
+> persisted in `onvo_payment`) is the single source of truth for payment.
+> Covered by integration tests (invalid signature 401, succeeded→PAID,
+> duplicate no-op, failed recoverable). **Real intent creation is still
+> unexercised against a live sandbox.** With no keys the adapter declares
+> itself disabled and approval keeps working with manual payment coordination.
+>
+> Note that ONVO is **not yet registered as a Medusa payment provider** — see
+> [ADR-0006](0006-onvo-as-medusa-payment-provider.md), accepted but not
+> implemented.
 
-# ADR 0003 — Pablo: momento del cobro con ONVO Pay y modelo de estados
+# ADR 0003 — Pablo: ONVO Pay charge moment and state model
 
-Status: **decisión tomada, implementación sandbox pendiente de credenciales**
-(P3.0, 2026-08-04). Fuentes: documentación oficial vigente de ONVO consultada
-hoy — [API](https://docs.onvopay.com/en/api) ·
+Status: **decision made** (P3.0, 2026-08-04). Sources: ONVO's official
+documentation as consulted that day — [API](https://docs.onvopay.com/en/api) ·
 [manual capture](https://docs.onvopay.com/en/payments/manual-capture) ·
 [webhooks](https://docs.onvopay.com/en/webhooks) ·
 [testing](https://docs.onvopay.com/en/payments/testing).
 
-## Capacidades confirmadas de ONVO
+## Confirmed ONVO capabilities
 
-- REST API con JSON; llaves `onvo_test_` / `onvo_live_` (Bearer). Sandbox
-  disponible.
-- **Payment Intents** con ciclo de vida (`requires_capture`,
+- JSON REST API; `onvo_test_` / `onvo_live_` keys (Bearer). Sandbox available.
+- **Payment Intents** with a lifecycle (`requires_capture`,
   `requires_payment_method`, `succeeded`, `canceled`), **Checkout Sessions**
-  (hosted), Refunds (totales y parciales), SINPE Móvil, tarjeta.
-- **Autorización y captura separadas**: `captureMethod: "manual"` al crear el
-  intent; captura total o parcial (`amountToCapture`); cancelar libera
-  fondos. **Restricción decisiva, cita textual**: *"Manual capture is only
-  available for card payments in 100% API integrations"* — NO disponible
-  para SINPE Móvil, SINPE PIN ni Credix, ni vía Checkout/SDK embebido. La
-  expiración de la autorización NO está especificada en la doc.
+  (hosted), refunds (full and partial), SINPE Móvil, card.
+- **Separate authorization and capture**: `captureMethod: "manual"` when
+  creating the intent; full or partial capture (`amountToCapture`); cancelling
+  releases the funds. **Decisive restriction, quoted verbatim**: *"Manual
+  capture is only available for card payments in 100% API integrations"* — NOT
+  available for SINPE Móvil, SINPE PIN or Credix, nor through the embedded
+  Checkout/SDK. Authorization expiry is NOT specified in the documentation.
 - **Webhooks**: `payment-intent.succeeded` / `payment-intent.failed` /
-  `payment-intent.deferred` (esperando confirmación externa — el caso SINPE),
-  `checkout-session.succeeded`, `mobile-transfer.received`. Payload
-  `{type, data}`; montos en **unidades menores** (500000 = ₡5.000,00);
-  fechas ISO 8601 UTC. Verificación por header **`X-Webhook-Secret`**
-  (secreto compartido — NO firma HMAC criptográfica). La doc exige procesar
-  idempotente y tolerar eventos fuera de orden; no documenta política de
-  reintentos.
+  `payment-intent.deferred` (awaiting external confirmation — the SINPE case),
+  `checkout-session.succeeded`, `mobile-transfer.received`. Payload is
+  `{type, data}`; amounts in **minor units** (500000 = ₡5,000.00); dates
+  ISO 8601 UTC. Verification via the **`X-Webhook-Secret`** header (a shared
+  secret — NOT a cryptographic HMAC signature). The documentation requires
+  idempotent processing and tolerance of out-of-order events; it does not
+  document a retry policy.
 
-## Decisión: Opción B — aprobar primero, pagar después
+## Decision: Option B — approve first, pay afterwards
 
 ```
-Cliente envía pedido → PENDING_REVIEW (sin cobro)
-→ Pablo aprueba → APPROVED + se habilita el pago
-→ cliente paga (ONVO: SINPE o tarjeta) → webhook confirma → PAID
+Customer submits order → PENDING_REVIEW (no charge)
+→ Pablo approves → APPROVED + payment is enabled
+→ customer pays (ONVO: SINPE or card) → webhook confirms → PAID
 → PREPARING → OUT_FOR_DELIVERY → DELIVERED
 ```
 
-Por qué B y no A (la preferida a priori del brief):
+Why B and not A (the brief's a priori preference):
 
-1. **A excluye SINPE.** La captura manual es solo-tarjeta; SINPE Móvil es el
-   método dominante en CR (~76% de adultos, playbook). Un flujo A-solo-tarjeta
-   o bifurcado por método duplica estados y empeora la UX del método más usado.
-2. **Expiración de autorización sin documentar.** El negocio de Pablo revisa
-   pedidos a ritmo humano; una autorización que expira en ventana desconocida
-   es una captura fallida esperando suceder.
-3. **B refleja el negocio**: nadie paga un pedido que Pablo aún no confirmó —
-   elimina las devoluciones frecuentes que Pablo explícitamente quiere evitar.
+1. **A excludes SINPE.** Manual capture is card-only; SINPE Móvil is the
+   dominant method in Costa Rica (~76% of adults, per the playbook). A
+   card-only flow, or one that branches by method, doubles the states and
+   degrades the UX of the most-used method.
+2. **Undocumented authorization expiry.** Pablo's business reviews orders at
+   human pace; an authorization that expires within an unknown window is a
+   failed capture waiting to happen.
+3. **B mirrors the business**: nobody pays for an order Pablo has not yet
+   confirmed — which eliminates the frequent refunds Pablo explicitly wants to
+   avoid.
 
-Costo asumido: un segundo paso para el cliente (pagar tras la aprobación, en
-`/pedido/:id/pagar` con token de acceso). Mitigación: el enlace va en la
-pantalla de confirmación y Pablo puede reenviarlo por WhatsApp (manual en P3).
+Accepted cost: a second step for the customer (paying after approval, at
+`/pedido/:token/pagar` with an access token). Mitigation: the link appears on
+the confirmation screen and Pablo can resend it over WhatsApp (manual in P3).
 
-C (cobrar y devolver) queda descartada para el flujo normal: la API de
-refunds existe y se usará solo para el caso excepcional documentado.
+Option C (charge then refund) is rejected for the normal flow: the refunds API
+exists and will be used only for the documented exceptional case.
 
-## Estados resultantes
+## Resulting states
 
-Tres ejes separados (nunca un campo único):
+Three separate axes — never a single field:
 
-- **Operativo** (`order.metadata.operational_status` + fila por transición en
-  el módulo `order_status_history`): `PENDING_REVIEW → APPROVED → PREPARING →
-  OUT_FOR_DELIVERY → DELIVERED`, con `REJECTED` (razón obligatoria) desde
-  revisión y `CANCELLED` excepcional (razón). `OUT_FOR_DELIVERY`/`DELIVERED`
-  son la interpretación provisional del "cuando llegó" del cliente
-  (documentado; no se agregó estado `ARRIVED`).
-- **Pago** (`order.metadata.payment_state` + ids ONVO persistidos):
-  `NOT_STARTED → PAYMENT_PENDING → PAID | FAILED` (+ `REFUND_PENDING →
-  REFUNDED` excepcional). `payment-intent.deferred` de SINPE mantiene
-  `PAYMENT_PENDING`. El callback del navegador jamás confirma pago — solo el
-  webhook.
-- **Fulfillment**: el nativo de Medusa, sin modificar.
+- **Operational** (`order.metadata.operational_status` plus one row per
+  transition in the `order_status_history` module): `PENDING_REVIEW → APPROVED
+  → PREPARING → OUT_FOR_DELIVERY → DELIVERED`, with `REJECTED` (reason
+  mandatory) from review and an exceptional `CANCELLED` (reason).
+  `OUT_FOR_DELIVERY`/`DELIVERED` are the provisional reading of the client's
+  "when it arrived" — documented; no `ARRIVED` state was added.
+- **Payment** (`order.metadata.payment_state` plus persisted ONVO ids):
+  `NOT_STARTED → PAYMENT_PENDING → PAID | FAILED` (plus an exceptional
+  `REFUND_PENDING → REFUNDED`). SINPE's `payment-intent.deferred` keeps the
+  order at `PAYMENT_PENDING`. The browser callback never confirms payment —
+  only the webhook does.
+- **Fulfillment**: Medusa's native fulfillment, unmodified.
 
-Transiciones válidas (guardas server-side; todo lo demás → 400):
+Valid transitions (guards are server-side; anything else → 400):
 
 ```
 PENDING_REVIEW → APPROVED | REJECTED
 APPROVED       → PREPARING | CANCELLED
 PREPARING      → OUT_FOR_DELIVERY | CANCELLED
 OUT_FOR_DELIVERY → DELIVERED
-REJECTED / DELIVERED / CANCELLED → (terminal; reapertura solo administrativa explícita)
+REJECTED / DELIVERED / CANCELLED → (terminal; reopening only by explicit admin action)
 ```
 
-Cada transición registra: estado anterior, nuevo, timestamp, actor, origen,
-razón (obligatoria en REJECTED/CANCELLED) — la base de los KPIs pedidos
-(tiempos entre estados, tasa de rechazo, tasa de pagos fallidos).
+Every transition records: previous state, new state, timestamp, actor, source,
+and reason (mandatory on REJECTED/CANCELLED) — the raw material for the
+requested KPIs (time between states, rejection rate, failed-payment rate).
 
-## Supuestos provisionales registrados
+## Provisional assumptions on record
 
-1. ~~**Mínimo ₡20.000 sobre subtotal de productos antes de IVA** — pendiente
-   confirmar antes/después de IVA.~~ **RESUELTO**: confirmado pre-IVA por el
-   cliente (2026-08). Ver [ADR-0013](0013-minimum-order-pre-tax.md).
-2. **Tasa de IVA = fixture de desarrollo etiquetada**, no regla fiscal.
-   Sigue siendo **bloqueante de producción**, pero por una razón más precisa
-   que la tasa: la clasificación CABYS por producto determina si aplica 1%
-   (canasta básica) o 13%. Ver
-   [ADR-0012](0012-iva-rate-is-a-development-fixture.md).
-3. Verificación de webhook por secreto compartido (límite de ONVO): se
-   compensa con HTTPS, secreto fuerte, comparación constante e idempotencia
-   estricta (tabla de eventos procesados).
+1. ~~**₡20,000 minimum on the pre-tax product subtotal** — pending confirmation
+   of before/after IVA.~~ **RESOLVED**: confirmed pre-IVA by the client
+   (2026-08). See [ADR-0013](0013-minimum-order-pre-tax.md).
+2. **The IVA rate is a labelled development fixture**, not a fiscal rule. Still
+   a **production blocker**, but for a sharper reason than the rate itself:
+   per-product CABYS classification decides whether 1% (canasta básica) or 13%
+   applies. See [ADR-0012](0012-iva-rate-is-a-development-fixture.md).
+3. Webhook verification by shared secret (an ONVO limitation) is compensated
+   with HTTPS, a strong secret, constant-time comparison and strict idempotency
+   (a processed-events table).
 
-## Bloqueo reportado
+## Reported blocker — SUPERSEDED
 
-**Credenciales sandbox de la cuenta ONVO de Pablo** (`onvo_test_...` +
-webhook secret). La cuenta pertenece al cliente; no se usan cuentas del
-desarrollador. Hasta recibirlas, P3.4 se implementa como adaptador
-explícitamente incompleto detrás de configuración (`ONVO_SECRET_KEY` ausente
-→ flujo de pago deshabilitado con mensaje claro) y las pruebas 22–29 y 32 del
-brief quedan pendientes de sandbox real.
+> Superseded by [ADR-0005](0005-payment-gateway-onvo.md): development proceeds
+> on the **developer's** sandbox keys, and the flow is re-tested against the
+> client's own keys before go-live. Work is no longer blocked on the client.
+
+**Sandbox credentials for Pablo's ONVO account** (`onvo_test_...` plus webhook
+secret). The account belongs to the client; developer accounts are not used.
+Until they arrive, P3.4 is implemented as an explicitly incomplete adapter
+behind configuration (`ONVO_SECRET_KEY` absent → payment flow disabled with a
+clear message), and the brief's tests 22–29 and 32 remain pending a real
+sandbox.
