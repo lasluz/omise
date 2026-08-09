@@ -52,6 +52,76 @@ corepack is no longer bundled). No Redis in development — Medusa falls back
 to in-memory event bus and workflow engine; the production Redis decision is
 deferred to a dedicated decision record before real orders are accepted.
 
+## Exposing the backend for payment webhooks
+
+ONVO delivers payment events by POSTing to a public URL, and the webhook — not
+the browser redirect — is what marks an order `PAID` (ADR-0003). `localhost` is
+not reachable from ONVO's servers, so local webhook work needs a tunnel.
+
+```bash
+brew install cloudflared
+cloudflared tunnel --url http://127.0.0.1:9000
+```
+
+cloudflared prints a generated hostname on startup:
+
+```
+https://<random-words>.trycloudflare.com
+```
+
+The webhook route is `POST /hooks/onvo`, so the URL to register in the ONVO
+dashboard is:
+
+```
+https://<random-words>.trycloudflare.com/hooks/onvo
+```
+
+**The quick-tunnel hostname is regenerated on every restart.** It is not
+reserved and does not survive a `Ctrl-C`. Every time you restart the tunnel you
+must re-register the new URL in the ONVO dashboard, or deliveries silently go
+to a hostname that no longer exists. If this becomes a daily annoyance, a
+*named* tunnel bound to a Cloudflare account and a domain you control gives a
+stable hostname and removes the re-registration step entirely.
+
+### Environment variables
+
+Only one variable matters for the webhook:
+
+| Variable | Why |
+|---|---|
+| `ONVO_WEBHOOK_SECRET` | The shared secret ONVO sends in `X-Webhook-Secret`. Must match the dashboard value exactly. |
+
+Set it to the same value you configure on the ONVO endpoint. While it is blank
+the route answers **503** to every delivery and no payment is ever confirmed —
+that is deliberate (fail closed), not a bug.
+
+**`STORE_CORS` / `ADMIN_CORS` do not need the tunnel hostname.** CORS is a
+browser rule enforced from the `Origin` header on cross-origin requests. An
+ONVO webhook is a server-to-server POST with no browser and no `Origin`, and
+`/hooks/*` carries no CORS middleware in any case. Add the tunnel hostname to
+these only if you intend to load the Admin UI or the storefront *through* the
+tunnel in a browser — which is a separate need, and one that costs you the
+localhost origins if you replace rather than append.
+
+### If the tunnel comes up but the public URL returns an error
+
+Restrictive corporate networks (VPN or security proxies such as Zscaler or
+GlobalProtect) break quick tunnels in two ways:
+
+- **UDP/7844 blocked**, so the QUIC transport fails. cloudflared says
+  `Failed to dial a quic connection`. Force the fallback with
+  `--protocol http2`.
+- **Only one of the four edge connections registers**, and the hostname then
+  returns a Cloudflare `403` / *"DNS points to prohibited IP"* page. Requests
+  never reach your machine. There is no client-side flag that fixes this — use
+  a network without the proxy, or a named tunnel on your own Cloudflare
+  account.
+
+Separately, if Medusa fails to start with `EADDRINUSE: :::9000`, a VPN client
+may hold port 9000 on its own tunnel interface. Medusa binds all interfaces by
+default; `HOST=127.0.0.1 yarn workspace @omise/commerce dev` binds loopback
+only, which avoids the clash and is still reachable by cloudflared.
+
 ## Branching model
 
 - **`staging`** is the integration branch and the repository default. All work
