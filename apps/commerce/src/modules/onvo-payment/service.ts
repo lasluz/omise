@@ -83,8 +83,23 @@ function intentToData(intent: OnvoIntent): OnvoPaymentData {
   }
 }
 
-/** ONVO intent lifecycle → Medusa session status. */
-function toSessionStatus(status: OnvoIntentStatus): PaymentSessionStatus {
+/**
+ * ONVO intent lifecycle → Medusa session status.
+ *
+ * The one that is easy to get wrong is `requires_action`: that is a card
+ * intent waiting on 3DS authentication from the customer. Medusa has
+ * REQUIRES_MORE for exactly this, and reporting it as "pending" instead would
+ * leave the storefront with nothing to prompt, so the payment hangs forever.
+ *
+ * `requires_payment_method` covers both the initial state and a failed
+ * confirmation — ONVO does not distinguish them, so this maps to "not paid
+ * yet" rather than an error. Real failure arrives as a webhook event.
+ *
+ * Takes a plain `string`, not the union: an undocumented state ONVO adds later
+ * must degrade safely at runtime instead of crashing the webhook, while our
+ * own literals stay compile-checked against `OnvoIntentStatus`.
+ */
+function toSessionStatus(status: string): PaymentSessionStatus {
   switch (status) {
     case "succeeded":
       return PaymentSessionStatus.CAPTURED
@@ -92,13 +107,14 @@ function toSessionStatus(status: OnvoIntentStatus): PaymentSessionStatus {
       return PaymentSessionStatus.AUTHORIZED
     case "canceled":
       return PaymentSessionStatus.CANCELED
-    case "failed":
-      return PaymentSessionStatus.ERROR
+    case "requires_action":
+      return PaymentSessionStatus.REQUIRES_MORE
     case "requires_payment_method":
-    case "requires_confirmation":
     case "processing":
     default:
-      // SINPE sits here while the customer completes the transfer out of band.
+      // SINPE sits in `processing` while the customer completes the transfer
+      // out of band. An unrecognised state lands here too: never claim money
+      // arrived on the strength of a status we do not know.
       return PaymentSessionStatus.PENDING_AUTHORIZATION
   }
 }
