@@ -67,6 +67,11 @@ jobs:
           node-version: 22
           cache: yarn
       - run: yarn install --immutable
+      - name: unit tests
+        # No database needed — these run the provider contract against a fake
+        # ONVO. Kept ahead of the integration suite so a contract break fails
+        # fast rather than after a database spin-up.
+        run: yarn workspace @omise/commerce run test:unit
       - name: integration tests
         # medusaIntegrationTestRunner provisions throwaway databases on this
         # server from the DB_* vars.
