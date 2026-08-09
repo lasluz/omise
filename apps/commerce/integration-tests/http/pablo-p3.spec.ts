@@ -501,6 +501,51 @@ medusaIntegrationTestRunner({
       expect(payments[0]!.status).toBe("amount_mismatch")
     })
 
+    it("webhook: simultaneous deliveries of one event are processed exactly once", async () => {
+      const order = await placeApprovedOrder()
+      const container = getContainer()
+      const onvo = container.resolve("onvo") as {
+        createOnvoPayments: (d: Record<string, unknown>) => Promise<unknown>
+        listOnvoEvents: (f: Record<string, unknown>) => Promise<unknown[]>
+      }
+      await onvo.createOnvoPayments({
+        order_id: order.id,
+        payment_intent_id: "pi_race",
+        amount_minor: 2_260_000,
+        currency_code: "crc",
+        status: "pending",
+      })
+
+      // Fire the SAME event several times at once. Check-then-insert lets more
+      // than one of these through; the unique index must not.
+      const deliveries = Array.from({ length: 5 }, () =>
+        api.post(
+          "/hooks/onvo",
+          { type: "payment-intent.succeeded", data: { id: "pi_race", amount: 2_260_000 } },
+          { headers: { "x-webhook-secret": "webhook_secret_test_pablo" } },
+        ),
+      )
+      const results = await Promise.allSettled(deliveries)
+
+      // Every delivery is acknowledged — ONVO must never see a 500 here.
+      const fulfilled = results.filter((r) => r.status === "fulfilled") as
+        PromiseFulfilledResult<{ data: { duplicate?: boolean } }>[]
+      expect(fulfilled).toHaveLength(5)
+
+      // Exactly one did the work; the rest were told they were duplicates.
+      const winners = fulfilled.filter((r) => !r.value.data.duplicate)
+      expect(winners).toHaveLength(1)
+
+      // And the ledger holds exactly one row for the event.
+      const events = await onvo.listOnvoEvents({
+        event_key: "payment-intent.succeeded:pi_race",
+      })
+      expect(events).toHaveLength(1)
+
+      const md = await orderMeta(order.id)
+      expect(md.payment_state).toBe("PAID")
+    })
+
     it("webhook: a matching amount still marks PAID", async () => {
       const order = await placeApprovedOrder()
       const container = getContainer()
