@@ -28,3 +28,6 @@ test-results/
 
 *.tsbuildinfo
 next-env.d.ts
+
+# client source spreadsheets — the repo carries the generated JSON instead
+catalogo/

@@ -22,6 +22,32 @@ No Redis in development — Medusa logs that it falls back to in-memory event
 bus and workflow engine. That is deliberate; the production Redis decision is
 a separate ADR that must exist before real orders are accepted.
 
+## Loading the client's catalog
+
+Order matters: the catalog hangs off the region, sales channel and tax region
+the produce seed creates.
+
+```bash
+npx medusa exec ./src/scripts/seed-pablo-produce.ts      # region, tiers, delivery
+npx medusa exec ./src/scripts/import-cabys-catalog.ts    # the 178 real products
+```
+
+The import is idempotent — run it again after the accountant sends a correction
+and it updates in place instead of duplicating. It also syncs the per-product
+IVA brackets (ADR-0012), so **there is no separate tax step to remember**;
+`seed-pablo-tax-fixture.ts` still exists as a standalone entry point to the same
+sync.
+
+Products land with **no price and in `draft`**. That is the design: the price is
+the owner's to enter in the Admin, and Medusa's Store API does not return drafts,
+so a priceless product cannot reach the storefront by accident.
+
+To regenerate `data/cabys-source.json` from a new spreadsheet:
+
+```bash
+node ./scripts/cabys-xlsx-to-json.mjs "<path to the .xlsx>"
+```
+
 ## Tests
 
 ```bash

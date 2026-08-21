@@ -41,6 +41,7 @@
 | [0012](adr/0012-iva-rate-is-a-development-fixture.md) | The IVA rate is a development fixture | **`BLOCKS PRODUCTION`** | CABYS classification decides 1% vs 13% per product |
 | [0013](adr/0013-minimum-order-pre-tax.md) | Minimum order ₡20,000 on the pre-tax subtotal | `accepted` | Confirmed pre-IVA by the client |
 | [0014](adr/0014-redis-required-before-production.md) | Redis required before real orders | **`BLOCKS PRODUCTION`** | In-memory event bus loses payment webhooks on restart |
+| [0016](adr/0016-product-catalog-data-model.md) | Catalog data model for the real client catalog | `accepted` | Medusa owns the product; one table owns the CABYS classification |
 
 ## Blocking production
 
@@ -59,10 +60,18 @@ Not yet decided. Each needs the client.
 
 - **Unit of sale for celery** — see [ADR-0009](adr/0009-units-of-sale-as-variants.md)
 - **Definitive list of units** actually sold — see [ADR-0009](adr/0009-units-of-sale-as-variants.md)
-- **CABYS classification per product** — the accountant's responsibility, see [ADR-0012](adr/0012-iva-rate-is-a-development-fixture.md)
+- **Whether this taxpayer may apply the reduced rate at all** — eligibility is
+  not automatic from the CABYS code; if the answer is no, everything goes to
+  13%. Still the accountant's call, see
+  [ADR-0012](adr/0012-iva-rate-is-a-development-fixture.md)
 - **Route terms and conditions** — client to author
 - **Whether the client records purchase costs** — prerequisite for any margin analytics
 - **Prices shown VAT-inclusive or VAT-exclusive** — display only, does not affect the price snapshot
+
+Resolved since: **CABYS classification per product** — the client's accountant
+delivered the codes and rates for 176 products, now loaded and driving the IVA
+brackets ([ADR-0016](adr/0016-product-catalog-data-model.md)). Two products the
+client sells are still waiting on a code.
 
 Resolved in the 2026-08 reconciliation, previously listed here as open: the
 four delivery provinces (San José, Alajuela, Cartago, Heredia — confirmed and

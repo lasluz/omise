@@ -1,5 +1,11 @@
 import type { ExecArgs } from "@medusajs/framework/types"
-import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
+import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
+
+import {
+  GENERAL_RATE,
+  REDUCED_RATE,
+  syncIvaBrackets,
+} from "../utils/iva-brackets"
 
 /**
  * DEV FIXTURE ONLY — Costa Rica IVA brackets. NOT a fiscal rule.
@@ -13,100 +19,37 @@ import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
  *
  * Shape (native Medusa, no custom fields, no migration to reclassify):
  *
- *   - DEFAULT rate on the CR tax region = REDUCED (1%). Working default while
- *     the accountant classifies; anything unclassified lands here.
+ *   - DEFAULT rate on the CR tax region = REDUCED (1%). Anything unclassified
+ *     lands here, which is the conservative direction.
  *   - OVERRIDE rate = GENERAL (13%), carrying one tax_rate_rule per product.
  *     Moving a product between brackets is adding/removing a rule.
  *
- * Reclassifying is therefore data, not a schema change — which is the whole
- * point: we can have some products at 1% and others at 13% today.
+ * What changed: the general bracket used to be a hand-maintained list of
+ * handles in this file, which was empty, so nothing was ever classified. The
+ * brackets now come from the accountant's own CABYS spreadsheet, stored on
+ * `produce_classification` and turned into rules by `syncIvaBrackets`. This
+ * script is the standalone entry point to that sync; the catalog importer
+ * runs it too.
  *
  * Run: npx medusa exec ./src/scripts/seed-pablo-tax-fixture.ts
- * Safe to re-run.
+ * Safe to re-run — it reconciles rules rather than recreating rates.
  */
-
-/** DEV VALUES. Neither is a fiscal statement; both await the accountant. */
-const REDUCED_RATE = 1 // canasta básica tributaria — working default
-const GENERAL_RATE = 13 // tarifa general
-
-/**
- * Product handles that sit in the GENERAL (13%) bracket.
- *
- * EMPTY ON PURPOSE: nothing is classified until the accountant answers. While
- * this is empty every product inherits the 1% default, which is the
- * deliberately conservative working assumption — see ADR-0012 for the two
- * questions still open with the accountant.
- */
-const GENERAL_BRACKET_HANDLES: string[] = []
-
 export default async function seedTaxFixture({ container }: ExecArgs) {
   const logger = container.resolve(ContainerRegistrationKeys.LOGGER)
-  const taxModule = container.resolve(Modules.TAX)
-  const query = container.resolve(ContainerRegistrationKeys.QUERY)
 
-  const [region] = await taxModule.listTaxRegions({ country_code: "cr" })
-  if (!region) {
-    logger.error("No CR tax region — run seed-pablo-produce first.")
-    return
-  }
-
-  const existing = await taxModule.listTaxRates({ tax_region_id: region.id })
-  const byCode = new Map(existing.map((r) => [r.code, r]))
-
-  // 1. Default bracket: reduced. Everything unclassified inherits this.
-  if (byCode.has("IVA-REDUCIDO-FIXTURE")) {
-    logger.warn("IVA reduced default already present — leaving it alone.")
-  } else {
-    // The old flat-13% fixture is the default until we replace it.
-    const stale = byCode.get("IVA-FIXTURE")
-    if (stale) {
-      await taxModule.deleteTaxRates([stale.id])
-      logger.info("Removed the old flat 13% IVA-FIXTURE default.")
-    }
-    await taxModule.createTaxRates({
-      tax_region_id: region.id,
-      name: `IVA reducido ${REDUCED_RATE}% (FIXTURE desarrollo — canasta básica, por confirmar con contador)`,
-      code: "IVA-REDUCIDO-FIXTURE",
-      rate: REDUCED_RATE,
-      is_default: true,
-    })
-    logger.info(`IVA default set to ${REDUCED_RATE}% (fixture, NOT a fiscal rule).`)
-  }
-
-  // 2. Override bracket: general rate, one rule per classified product.
-  const handles = GENERAL_BRACKET_HANDLES
-  let productIds: string[] = []
-  if (handles.length > 0) {
-    const { data: products } = await query.graph({
-      entity: "product",
-      fields: ["id", "handle"],
-      filters: { handle: handles },
-    })
-    productIds = (products as { id: string }[]).map((p) => p.id)
-    const missing = handles.length - productIds.length
-    if (missing > 0) {
-      logger.warn(`${missing} handle(s) in GENERAL_BRACKET_HANDLES matched no product.`)
-    }
-  }
-
-  if (byCode.has("IVA-GENERAL-FIXTURE")) {
-    logger.warn("IVA general override already present — leaving it alone.")
-  } else {
-    await taxModule.createTaxRates({
-      tax_region_id: region.id,
-      name: `IVA general ${GENERAL_RATE}% (FIXTURE desarrollo — por confirmar con contador)`,
-      code: "IVA-GENERAL-FIXTURE",
-      rate: GENERAL_RATE,
-      is_default: false,
-      rules: productIds.map((id) => ({ reference: "product", reference_id: id })),
-    })
-    logger.info(
-      `IVA general override created at ${GENERAL_RATE}% covering ${productIds.length} product(s).`,
-    )
-  }
+  const result = await syncIvaBrackets(container)
 
   logger.info(
-    "IVA fixture ready. Per-product brackets: default " +
-      `${REDUCED_RATE}%, override ${GENERAL_RATE}%. NOT a fiscal rule — see ADR-0012.`,
+    `IVA brackets synced: default ${REDUCED_RATE}%, override ${GENERAL_RATE}% ` +
+      `covering ${result.generalProductCount} product(s) ` +
+      `(rules +${result.rulesAdded} / -${result.rulesRemoved}).`,
   )
+  if (result.generalProductCount === 0) {
+    logger.warn(
+      "No product is in the general bracket. Run " +
+        "`npx medusa exec ./src/scripts/import-cabys-catalog.ts` to load the " +
+        "accountant's classification, or everything will be charged at 1%.",
+    )
+  }
+  logger.info("NOT a fiscal rule — see ADR-0012 for the two questions still open.")
 }
