@@ -64,26 +64,45 @@ These are the numbers every document, `.env.example` and CI job assumes. The
 storefront port is not a preference: `STORE_CORS` is pinned to `:8000` and the
 backend rejects a browser request from anywhere else.
 
-**If port 9000 is already taken** — a VPN client holding it on a tunnel
-interface is the usual cause, and Medusa fails to start with
-`EADDRINUSE: :::9000` — try binding loopback only first:
+**If port 9000 is already taken**, Medusa fails to start with
+`EADDRINUSE: :::9000`. There are two different causes and only one of them has
+a cheap fix.
+
+*A VPN holding the wildcard bind.* Medusa binds all interfaces by default, so
+a VPN client occupying `0.0.0.0:9000` collides with it even though loopback is
+free. Bind loopback only:
 
 ```bash
 HOST=127.0.0.1 yarn workspace @omise/commerce dev
 ```
 
-That resolves the VPN clash without moving the port, and is still reachable by
-cloudflared.
+Still reachable by cloudflared. Confirm it worked — if the error comes back as
+`EADDRINUSE: 127.0.0.1:9000`, you have the other case.
 
-**If you genuinely have to move the backend off 9000**, three files have to
-move together. Changing one and not the others is a silent failure: the
-storefront's server-side fetches go to a port nothing is listening on, and the
-only symptom is an empty catalog.
+*A local proxy actually listening on 9000.* Corporate security proxies
+(Zscaler and similar) run a real listener and take loopback with it. Check
+what is there:
 
-1. `apps/commerce/.env` — add `PORT=9123` (any free port)
+```bash
+netstat -an | grep '\.9000'      # a 100.64.x.x address means a CGNAT proxy
+lsof -nP -i:9000                 # may show only clients, not the listener
+```
+
+A listener owned by another user does not appear in your `lsof` output, so an
+empty result is not proof the port is free. No flag fixes this — the port has
+to move.
+
+**Moving the backend off 9000.** Three files have to move together. Changing
+one and not the others is a silent failure: the storefront's server-side
+fetches go to a port nothing is listening on, and the only symptom is an empty
+catalog.
+
+1. `apps/commerce/.env` — add `PORT=9400` (any genuinely free port; check with
+   `nc -z 127.0.0.1 9400 || echo free`, because the obvious alternates are
+   often taken by the same proxy)
 2. `apps/commerce/.env` — add the new origin to `ADMIN_CORS` and `AUTH_CORS`,
    or the Admin at `/app` cannot log in
-3. `apps/storefront/.env.local` — `MEDUSA_BACKEND_URL=http://localhost:9123`
+3. `apps/storefront/.env.local` — `MEDUSA_BACKEND_URL=http://localhost:9400`
 
 All three are local, gitignored files. **Never change the port in
 `.env.example`, `AGENTS.md`, the READMEs or CI** — those record the shared
