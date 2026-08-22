@@ -56,6 +56,9 @@ module.exports = defineConfig({
       resolve: "./src/modules/price-history",
     },
     {
+      resolve: "./src/modules/produce-catalog",
+    },
+    {
       resolve: "./src/modules/order-status-history",
     },
     {

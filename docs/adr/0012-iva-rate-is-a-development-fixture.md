@@ -75,14 +75,30 @@ See `docs/business-decisions.md`.
 
 ## Required before production
 
-- [ ] Accountant answers both questions above.
-- [ ] Classify each product into its bracket (populate `GENERAL_BRACKET_HANDLES`,
-      or replace the fixture with a real Admin-managed classification).
-- [ ] Wire tax seeding into the documented setup path — **nothing runs the
-      fixture today**, so a clean install still has no CR tax rate and renders
-      IVA as ₡0.
+- [ ] **Question 2 above — is this taxpayer authorised to apply the reduced
+      rate?** Still open, still the accountant's. This is what keeps the record
+      blocking: if the answer is no, all 178 products go to 13% and the current
+      1% default is wrong in the other direction.
+- [x] ~~Accountant answers question 1~~ — done 2026-08. He sent the per-product
+      CABYS classification as a spreadsheet: 176 products, 85 at 1% and 91 at
+      13%.
+- [x] ~~Classify each product into its bracket~~ — done, but not the way this
+      record imagined. `GENERAL_BRACKET_HANDLES` was a hand-maintained list that
+      stayed empty, so nothing was ever classified. The brackets now come from
+      the accountant's own codes, stored on `produce_classification` and turned
+      into `tax_rate_rule` rows by `syncIvaBrackets`. Verified live: the same
+      store charges 13% on espárragos and 1% on maíz amarillo.
+      See [ADR-0016](0016-product-catalog-data-model.md).
+- [x] ~~Wire tax seeding into the documented setup path~~ — done. The catalog
+      import syncs the brackets, and `apps/commerce/README.md` documents the
+      order. `seed-pablo-tax-fixture.ts` remains as a standalone entry point to
+      the same sync.
 - [ ] Decide whether prices display VAT-inclusive or VAT-exclusive (discovery
       Q7 — display only, does not affect the price snapshot).
+
+**Two products carry no CABYS code at all** — fresa and culantro castilla, which
+the client sells but the spreadsheet omits. They are seeded `is_incomplete` and
+inherit the 1% default. No code was invented for them.
 
 ## Related
 

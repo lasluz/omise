@@ -1,0 +1,1063 @@
+{
+  "source_file": "producto cod. cadys.xlsx",
+  "generated_by": "scripts/cabys-xlsx-to-json.mjs",
+  "note": "Verbatim transcript of the client's spreadsheet. Do not hand-edit; regenerate.",
+  "records": [
+    {
+      "row": 4,
+      "cabys_code": "0112202020100",
+      "cabys_name": "Maíz amarillo, en mazorca, seco, para consumo humano",
+      "iva": "0.01"
+    },
+    {
+      "row": 5,
+      "cabys_code": "0121100000000",
+      "cabys_name": "Espárragos, frescos o refrigerados",
+      "iva": "0.13"
+    },
+    {
+      "row": 6,
+      "cabys_code": "0121201020300",
+      "cabys_name": "Col de Bruselas, fresca o refrigerada",
+      "iva": "0.13"
+    },
+    {
+      "row": 7,
+      "cabys_code": "0121202020100",
+      "cabys_name": "Repollo blanco, fresco o refrigerado",
+      "iva": "0.01"
+    },
+    {
+      "row": 8,
+      "cabys_code": "0121301029900",
+      "cabys_name": "Brócoli, fresco o refrigerado, n.c.p.",
+      "iva": "0.13"
+    },
+    {
+      "row": 9,
+      "cabys_code": "0121302020000",
+      "cabys_name": "Coliflor (excepto orgánico), frescas o refrigeradas",
+      "iva": "0.13"
+    },
+    {
+      "row": 10,
+      "cabys_code": "0121402021100",
+      "cabys_name": "Lechuga criolla, fresca o refrigerada",
+      "iva": "0.01"
+    },
+    {
+      "row": 11,
+      "cabys_code": "0121402020100",
+      "cabys_name": "Lechuga \"Boston\", fresca o refrigerada",
+      "iva": "0.13"
+    },
+    {
+      "row": 12,
+      "cabys_code": "0121402020500",
+      "cabys_name": "Lechuga morada, fresca o refrigerada",
+      "iva": "0.13"
+    },
+    {
+      "row": 13,
+      "cabys_code": "0121500020000",
+      "cabys_name": "Espinacas (excepto orgánicas), frescas o refrigeradas",
+      "iva": "0.13"
+    },
+    {
+      "row": 14,
+      "cabys_code": "0121901020100",
+      "cabys_name": "Berros de tierra, frescos o refrigerados",
+      "iva": "0.13"
+    },
+    {
+      "row": 15,
+      "cabys_code": "0121999010500",
+      "cabys_name": "Mostaza china orgánica, fresca o refrigerada",
+      "iva": "0.01"
+    },
+    {
+      "row": 16,
+      "cabys_code": "0121999020200",
+      "cabys_name": "Acelga, fresca o refrigerada",
+      "iva": "0.13"
+    },
+    {
+      "row": 17,
+      "cabys_code": "0121999020300",
+      "cabys_name": "Arúgula, fresca o refrigerada",
+      "iva": "0.13"
+    },
+    {
+      "row": 18,
+      "cabys_code": "0121999020400",
+      "cabys_name": "Estragón, fresco o refrigerado",
+      "iva": "0.13"
+    },
+    {
+      "row": 19,
+      "cabys_code": "0121999020500",
+      "cabys_name": "Mostaza china, fresca o refrigerada",
+      "iva": "0.01"
+    },
+    {
+      "row": 20,
+      "cabys_code": "0121999020600",
+      "cabys_name": "Perejil, fresco o refrigerado",
+      "iva": "0.01"
+    },
+    {
+      "row": 21,
+      "cabys_code": "0122100009900",
+      "cabys_name": "Sandía, fresca o refrigerada, n.c.p.",
+      "iva": "0.01"
+    },
+    {
+      "row": 22,
+      "cabys_code": "0122900000100",
+      "cabys_name": "Melón \"cantaloupe\", fresco o refrigerado",
+      "iva": "0.01"
+    },
+    {
+      "row": 23,
+      "cabys_code": "0123100020100",
+      "cabys_name": "Chile ají, fresco o refrigerado",
+      "iva": "0.13"
+    },
+    {
+      "row": 24,
+      "cabys_code": "0123100020200",
+      "cabys_name": "Chile de árbol, fresco o refrigerado",
+      "iva": "0.13"
+    },
+    {
+      "row": 25,
+      "cabys_code": "0123100020300",
+      "cabys_name": "Chile amarillo, fresco o refrigerado",
+      "iva": "0.13"
+    },
+    {
+      "row": 26,
+      "cabys_code": "0123100020400",
+      "cabys_name": "Chile picante, fresco o refrigerado",
+      "iva": "0.13"
+    },
+    {
+      "row": 27,
+      "cabys_code": "0123100020500",
+      "cabys_name": "Chile habanero, fresco o refrigerado",
+      "iva": "0.13"
+    },
+    {
+      "row": 28,
+      "cabys_code": "0123100020600",
+      "cabys_name": "Chile jalapeño, fresco o refrigerado",
+      "iva": "0.01"
+    },
+    {
+      "row": 29,
+      "cabys_code": "0123100020700",
+      "cabys_name": "Chile tabasco, fresco o refrigerado",
+      "iva": "0.13"
+    },
+    {
+      "row": 30,
+      "cabys_code": "0123100020800",
+      "cabys_name": "Chile panameño, fresco o refrigerado",
+      "iva": "0.01"
+    },
+    {
+      "row": 31,
+      "cabys_code": "0123100021200",
+      "cabys_name": "Chile dulce, fresco o refrigerado",
+      "iva": "0.01"
+    },
+    {
+      "row": 32,
+      "cabys_code": "0123200000100",
+      "cabys_name": "Pepino, fresco o refrigerado",
+      "iva": "0.01"
+    },
+    {
+      "row": 33,
+      "cabys_code": "0123300000000",
+      "cabys_name": "Berenjenas, frescas o refrigeradas",
+      "iva": "0.13"
+    },
+    {
+      "row": 34,
+      "cabys_code": "0123400020100",
+      "cabys_name": "Tomate cherry, fresco o refrigerado",
+      "iva": "0.01"
+    },
+    {
+      "row": 35,
+      "cabys_code": "0123400020200",
+      "cabys_name": "Tomate verde, fresco o refrigerado",
+      "iva": "0.01"
+    },
+    {
+      "row": 36,
+      "cabys_code": "0123400020400",
+      "cabys_name": "Tomate pera, fresco o refrigerado",
+      "iva": "0.01"
+    },
+    {
+      "row": 37,
+      "cabys_code": "0123400029900",
+      "cabys_name": "Tomate, fresco o refrigerado, n.c.p.",
+      "iva": "0.01"
+    },
+    {
+      "row": 38,
+      "cabys_code": "0123502000200",
+      "cabys_name": "Ayote tierno, fresco o refrigerado",
+      "iva": "0.01"
+    },
+    {
+      "row": 39,
+      "cabys_code": "0123502000300",
+      "cabys_name": "Ayote sazón (mantequilla), fresco o refrigerado",
+      "iva": "0.01"
+    },
+    {
+      "row": 40,
+      "cabys_code": "0123503000000",
+      "cabys_name": "Escalopin, fresco o refrigerado",
+      "iva": "0.13"
+    },
+    {
+      "row": 41,
+      "cabys_code": "0123504000000",
+      "cabys_name": "Chiverre (cayote), fresco o refrigerado",
+      "iva": "0.13"
+    },
+    {
+      "row": 42,
+      "cabys_code": "0123506000100",
+      "cabys_name": "Zapallo mini, fresco o refrigerado",
+      "iva": "0.13"
+    },
+    {
+      "row": 43,
+      "cabys_code": "0123506009900",
+      "cabys_name": "Zapallo, fresco o refrigerado, n.c.p.",
+      "iva": "0.13"
+    },
+    {
+      "row": 44,
+      "cabys_code": "0123507000100",
+      "cabys_name": "Zucchini mini, fresco o refrigerado",
+      "iva": "0.13"
+    },
+    {
+      "row": 45,
+      "cabys_code": "0123507009900",
+      "cabys_name": "Zucchini, fresco o refrigerado, n.c.p.",
+      "iva": "0.13"
+    },
+    {
+      "row": 46,
+      "cabys_code": "0123901000000",
+      "cabys_name": "Alcaparra, fresca o refrigerada",
+      "iva": "0.13"
+    },
+    {
+      "row": 47,
+      "cabys_code": "0123902000100",
+      "cabys_name": "Chayote quelite, fresco o refrigerado",
+      "iva": "0.01"
+    },
+    {
+      "row": 48,
+      "cabys_code": "0123902000200",
+      "cabys_name": "Chayote negro, fresco o refrigerado",
+      "iva": "0.01"
+    },
+    {
+      "row": 49,
+      "cabys_code": "0123902000300",
+      "cabys_name": "Chayote blanco, fresco o refrigerado",
+      "iva": "0.01"
+    },
+    {
+      "row": 50,
+      "cabys_code": "0123902000400",
+      "cabys_name": "Chayote cocoro, fresco o refrigerado",
+      "iva": "0.01"
+    },
+    {
+      "row": 51,
+      "cabys_code": "0123902000500",
+      "cabys_name": "Chayote mini, fresco o refrigerado",
+      "iva": "0.01"
+    },
+    {
+      "row": 52,
+      "cabys_code": "0123902000600",
+      "cabys_name": "Raíz de chayote, fresca o refrigerada",
+      "iva": "0.13"
+    },
+    {
+      "row": 53,
+      "cabys_code": "0124101020000",
+      "cabys_name": "Frijoles tiernos (excepto orgánicos), frescos o refrigerados",
+      "iva": "0.01"
+    },
+    {
+      "row": 54,
+      "cabys_code": "0124200000000",
+      "cabys_name": "Arvejas (guisantes) verdes, frescas o refrigeradas",
+      "iva": "0.13"
+    },
+    {
+      "row": 55,
+      "cabys_code": "0124900000100",
+      "cabys_name": "Lentejas, frescas o refrigeradas",
+      "iva": "0.01"
+    },
+    {
+      "row": 56,
+      "cabys_code": "0124900000200",
+      "cabys_name": "Garbanzos, frescos o refrigerados",
+      "iva": "0.01"
+    },
+    {
+      "row": 57,
+      "cabys_code": "0125101020100",
+      "cabys_name": "Zanahoria mini, fresca o refrigerada",
+      "iva": "0.01"
+    },
+    {
+      "row": 58,
+      "cabys_code": "0125101029900",
+      "cabys_name": "Zanahoria, fresca o refrigerada, n.c.p.",
+      "iva": "0.01"
+    },
+    {
+      "row": 59,
+      "cabys_code": "0125200000100",
+      "cabys_name": "Ajo pelado, fresco o refrigerado",
+      "iva": "0.01"
+    },
+    {
+      "row": 60,
+      "cabys_code": "0125300020300",
+      "cabys_name": "Cebolla morada (roja), fresca o refrigerada",
+      "iva": "0.01"
+    },
+    {
+      "row": 61,
+      "cabys_code": "0125300020500",
+      "cabys_name": "Cebolla blanca, fresca o refrigerada",
+      "iva": "0.01"
+    },
+    {
+      "row": 62,
+      "cabys_code": "0125401020200",
+      "cabys_name": "Cebollín, fresco o refrigerado, n.c.p.",
+      "iva": "0.01"
+    },
+    {
+      "row": 63,
+      "cabys_code": "0125403020000",
+      "cabys_name": "Puerro (excepto orgánico), fresco o refrigerado",
+      "iva": "0.13"
+    },
+    {
+      "row": 64,
+      "cabys_code": "0125902000300",
+      "cabys_name": "Rabanito, fresco o refrigerado",
+      "iva": "0.01"
+    },
+    {
+      "row": 65,
+      "cabys_code": "0125902009900",
+      "cabys_name": "Rábano, fresco o refrigerado, n.c.p.",
+      "iva": "0.01"
+    },
+    {
+      "row": 66,
+      "cabys_code": "0125903000100",
+      "cabys_name": "Remolacha, fresca o refrigerada",
+      "iva": "0.01"
+    },
+    {
+      "row": 67,
+      "cabys_code": "0127001000100",
+      "cabys_name": "Hongo \"crimini\", fresco o refrigerado",
+      "iva": "0.13"
+    },
+    {
+      "row": 68,
+      "cabys_code": "0127001000200",
+      "cabys_name": "Hongo \"ostra\", fresco o refrigerado",
+      "iva": "0.13"
+    },
+    {
+      "row": 69,
+      "cabys_code": "0127001000300",
+      "cabys_name": "Hongo \"portobello\", fresco o refrigerado",
+      "iva": "0.13"
+    },
+    {
+      "row": 70,
+      "cabys_code": "0127001000500",
+      "cabys_name": "Hongo blanco, fresco o refrigerado",
+      "iva": "0.13"
+    },
+    {
+      "row": 71,
+      "cabys_code": "0127001009900",
+      "cabys_name": "Hongos, frescos o refrigerados, n.c.p.",
+      "iva": "0.13"
+    },
+    {
+      "row": 72,
+      "cabys_code": "0129002020000",
+      "cabys_name": "Alfalfa (excepto orgánica), fresca o refrigerada",
+      "iva": "0.13"
+    },
+    {
+      "row": 73,
+      "cabys_code": "0129004020200",
+      "cabys_name": "Apio verde, fresco o refrigerado",
+      "iva": "0.01"
+    },
+    {
+      "row": 74,
+      "cabys_code": "0129008020100",
+      "cabys_name": "Elote blanco tierno, fresco o refrigerado",
+      "iva": "0.01"
+    },
+    {
+      "row": 75,
+      "cabys_code": "0129008020300",
+      "cabys_name": "Elote amarillo tierno, fresco o refrigerado",
+      "iva": "0.01"
+    },
+    {
+      "row": 76,
+      "cabys_code": "0129010020000",
+      "cabys_name": "Frijol nacido (excepto orgánico), fresco o refrigerado",
+      "iva": "0.13"
+    },
+    {
+      "row": 77,
+      "cabys_code": "0129013000000",
+      "cabys_name": "Hoja de plátano, fresca o refrigerada",
+      "iva": "0.13"
+    },
+    {
+      "row": 78,
+      "cabys_code": "0129017020100",
+      "cabys_name": "Vainica mini, fresca o refrigerada",
+      "iva": "0.01"
+    },
+    {
+      "row": 79,
+      "cabys_code": "0129017029900",
+      "cabys_name": "Vainicas, frescas o refrigeradas, n.c.p.",
+      "iva": "0.01"
+    },
+    {
+      "row": 80,
+      "cabys_code": "0129018020000",
+      "cabys_name": "Palmito (excepto orgánico), fresco o refrigerado",
+      "iva": "0.13"
+    },
+    {
+      "row": 81,
+      "cabys_code": "0129020020000",
+      "cabys_name": "Mezcla de vegetales (excepto orgánicos), frescos o refrigerados",
+      "iva": "0.13"
+    },
+    {
+      "row": 82,
+      "cabys_code": "0131100020900",
+      "cabys_name": "Aguacate verde, fresco o refrigerado",
+      "iva": "0.01"
+    },
+    {
+      "row": 83,
+      "cabys_code": "0131100029900",
+      "cabys_name": "Aguacate, fresco o refrigerado, n.c.p.",
+      "iva": "0.01"
+    },
+    {
+      "row": 84,
+      "cabys_code": "0131200020100",
+      "cabys_name": "Banano verde, fresco o refrigerado",
+      "iva": "0.01"
+    },
+    {
+      "row": 85,
+      "cabys_code": "0131200020200",
+      "cabys_name": "Banano maduro, fresco o refrigerado",
+      "iva": "0.01"
+    },
+    {
+      "row": 86,
+      "cabys_code": "0131302000100",
+      "cabys_name": "Plátano maduro, fresco o refrigerado",
+      "iva": "0.01"
+    },
+    {
+      "row": 87,
+      "cabys_code": "0131302000200",
+      "cabys_name": "Plátano verde, fresco o refrigerado",
+      "iva": "0.01"
+    },
+    {
+      "row": 88,
+      "cabys_code": "0131400000000",
+      "cabys_name": "Dátiles, frescos o refrigerados",
+      "iva": "0.13"
+    },
+    {
+      "row": 89,
+      "cabys_code": "0131601020900",
+      "cabys_name": "Mango (manga) \"tommy atkins\", fresco o refrigerado",
+      "iva": "0.01"
+    },
+    {
+      "row": 90,
+      "cabys_code": "0131601021100",
+      "cabys_name": "Mango (manga) \"cavallini\", fresco o refrigerado",
+      "iva": "0.01"
+    },
+    {
+      "row": 91,
+      "cabys_code": "0131601029900",
+      "cabys_name": "Mango, fresco o refrigerado, n.c.p.",
+      "iva": "0.01"
+    },
+    {
+      "row": 92,
+      "cabys_code": "0131602020100",
+      "cabys_name": "Guayaba china/taiwanesa, fresca o refrigerada",
+      "iva": "0.13"
+    },
+    {
+      "row": 93,
+      "cabys_code": "0131603020000",
+      "cabys_name": "Mangostino (excepto orgánico), fresco o refrigerado",
+      "iva": "0.13"
+    },
+    {
+      "row": 94,
+      "cabys_code": "0131700000100",
+      "cabys_name": "Papaya verde, fresca o refrigerada",
+      "iva": "0.01"
+    },
+    {
+      "row": 95,
+      "cabys_code": "0131700000500",
+      "cabys_name": "Papaya \"hawaiana\", fresca o refrigerada",
+      "iva": "0.01"
+    },
+    {
+      "row": 96,
+      "cabys_code": "0131800029900",
+      "cabys_name": "Piña, fresca o refrigerada, n.c.p.",
+      "iva": "0.01"
+    },
+    {
+      "row": 97,
+      "cabys_code": "0131904000000",
+      "cabys_name": "Pepino dulce, fresco o refrigerado",
+      "iva": "0.13"
+    },
+    {
+      "row": 98,
+      "cabys_code": "0132100000000",
+      "cabys_name": "Toronja o pomelo, fresco o refrigerado",
+      "iva": "0.13"
+    },
+    {
+      "row": 99,
+      "cabys_code": "0132200000100",
+      "cabys_name": "Limón dulce, fresco o refrigerado",
+      "iva": "0.13"
+    },
+    {
+      "row": 100,
+      "cabys_code": "0132200000200",
+      "cabys_name": "Limón lima, fresco o refrigerado",
+      "iva": "0.01"
+    },
+    {
+      "row": 101,
+      "cabys_code": "0132200000300",
+      "cabys_name": "Limón mandarina, fresco o refrigerado",
+      "iva": "0.01"
+    },
+    {
+      "row": 102,
+      "cabys_code": "0132200000500",
+      "cabys_name": "Limón mesino (persa), fresco o refrigerado",
+      "iva": "0.01"
+    },
+    {
+      "row": 103,
+      "cabys_code": "0132300021300",
+      "cabys_name": "Naranja \"Washington navel\", fresca o refrigerada",
+      "iva": "0.13"
+    },
+    {
+      "row": 104,
+      "cabys_code": "0132300029900",
+      "cabys_name": "Naranja, fresca o refrigerada, n.c.p.",
+      "iva": "0.13"
+    },
+    {
+      "row": 105,
+      "cabys_code": "0132403009900",
+      "cabys_name": "Mandarina, fresca o refrigerada, n.c.p.",
+      "iva": "0.13"
+    },
+    {
+      "row": 106,
+      "cabys_code": "0132403000200",
+      "cabys_name": "Mandarina \"clementina\", fresca o refrigerada",
+      "iva": "0.13"
+    },
+    {
+      "row": 107,
+      "cabys_code": "0133000000300",
+      "cabys_name": "Uva negra sin semilla, fresca o refrigerada",
+      "iva": "0.13"
+    },
+    {
+      "row": 108,
+      "cabys_code": "0133000000600",
+      "cabys_name": "Uva globo roja, fresca o refrigerada",
+      "iva": "0.13"
+    },
+    {
+      "row": 109,
+      "cabys_code": "0133000001000",
+      "cabys_name": "Uva verde sin semilla, fresca o refrigerada",
+      "iva": "0.13"
+    },
+    {
+      "row": 110,
+      "cabys_code": "0134100000500",
+      "cabys_name": "Manzana gala, fresca o refrigerada",
+      "iva": "0.01"
+    },
+    {
+      "row": 111,
+      "cabys_code": "0134100000800",
+      "cabys_name": "Manzana verde (granny smith), fresca o refrigerada",
+      "iva": "0.01"
+    },
+    {
+      "row": 112,
+      "cabys_code": "0134100000700",
+      "cabys_name": "Manzana golden (golden delicious), fresca o refrigerada",
+      "iva": "0.01"
+    },
+    {
+      "row": 113,
+      "cabys_code": "0134100001300",
+      "cabys_name": "Manzana roja (red delicious), fresca o refrigerada",
+      "iva": "0.01"
+    },
+    {
+      "row": 114,
+      "cabys_code": "0134201009900",
+      "cabys_name": "Pera, fresca o refrigerada, n.c.p.",
+      "iva": "0.13"
+    },
+    {
+      "row": 115,
+      "cabys_code": "0134400009900",
+      "cabys_name": "Cereza, fresca o refrigerada, n.c.p.",
+      "iva": "0.13"
+    },
+    {
+      "row": 116,
+      "cabys_code": "0134501000100",
+      "cabys_name": "Melocotón, fresco o refrigerado",
+      "iva": "0.13"
+    },
+    {
+      "row": 117,
+      "cabys_code": "0134501000200",
+      "cabys_name": "Durazno, fresco o refrigerado",
+      "iva": "0.13"
+    },
+    {
+      "row": 118,
+      "cabys_code": "0134502000000",
+      "cabys_name": "Nectarina, fresca o refrigerada",
+      "iva": "0.13"
+    },
+    {
+      "row": 119,
+      "cabys_code": "0134600000100",
+      "cabys_name": "Ciruela negra, fresca o refrigerada",
+      "iva": "0.13"
+    },
+    {
+      "row": 120,
+      "cabys_code": "0134600000200",
+      "cabys_name": "Ciruela roja, fresca o refrigerada",
+      "iva": "0.13"
+    },
+    {
+      "row": 121,
+      "cabys_code": "0135200000000",
+      "cabys_name": "Kiwis, frescos o refrigerados",
+      "iva": "0.13"
+    },
+    {
+      "row": 122,
+      "cabys_code": "0135302020000",
+      "cabys_name": "Frambuesa (excepto orgánica), fresca o refrigerada",
+      "iva": "0.13"
+    },
+    {
+      "row": 123,
+      "cabys_code": "0135303020000",
+      "cabys_name": "Mora (excepto orgánica), fresca o refrigerada",
+      "iva": "0.13"
+    },
+    {
+      "row": 124,
+      "cabys_code": "0135501000200",
+      "cabys_name": "Arándano azul (blueberry), fresco o refrigerado",
+      "iva": "0.13"
+    },
+    {
+      "row": 125,
+      "cabys_code": "0135907000000",
+      "cabys_name": "Carambola, fresca o refrigerada",
+      "iva": "0.01"
+    },
+    {
+      "row": 126,
+      "cabys_code": "0135908000000",
+      "cabys_name": "Cas, fresco o refrigerado",
+      "iva": "0.13"
+    },
+    {
+      "row": 127,
+      "cabys_code": "0135911000000",
+      "cabys_name": "Flor de Jamaica, fresca o refrigerada",
+      "iva": "0.13"
+    },
+    {
+      "row": 128,
+      "cabys_code": "0135913000000",
+      "cabys_name": "Granadilla, fresca o refrigerada",
+      "iva": "0.13"
+    },
+    {
+      "row": 129,
+      "cabys_code": "0135914000000",
+      "cabys_name": "Guaba, fresca o refrigerada",
+      "iva": "0.01"
+    },
+    {
+      "row": 130,
+      "cabys_code": "0135915000000",
+      "cabys_name": "Guanábana, fresca o refrigerada",
+      "iva": "0.13"
+    },
+    {
+      "row": 131,
+      "cabys_code": "0135916000000",
+      "cabys_name": "Jocote, fresco o refrigerado",
+      "iva": "0.13"
+    },
+    {
+      "row": 132,
+      "cabys_code": "0135917000100",
+      "cabys_name": "Mamón chino, fresco o refrigerado",
+      "iva": "0.13"
+    },
+    {
+      "row": 133,
+      "cabys_code": "0135917000200",
+      "cabys_name": "Mamón criollo, fresco o refrigerado",
+      "iva": "0.13"
+    },
+    {
+      "row": 134,
+      "cabys_code": "0135918000000",
+      "cabys_name": "Manzana de agua (pomarrosa), fresca o refrigerada",
+      "iva": "0.01"
+    },
+    {
+      "row": 135,
+      "cabys_code": "0135919000000",
+      "cabys_name": "Caimito (star apple), fresco o refrigerado",
+      "iva": "0.01"
+    },
+    {
+      "row": 136,
+      "cabys_code": "0135920000000",
+      "cabys_name": "Manzana rosa, fresca o refrigerada",
+      "iva": "0.01"
+    },
+    {
+      "row": 137,
+      "cabys_code": "0135921000000",
+      "cabys_name": "Maracuyá, fresca o refrigerada",
+      "iva": "0.13"
+    },
+    {
+      "row": 138,
+      "cabys_code": "0135922000000",
+      "cabys_name": "Marañón, fresco o refrigerado",
+      "iva": "0.01"
+    },
+    {
+      "row": 139,
+      "cabys_code": "0135924000000",
+      "cabys_name": "Nance, fresco o refrigerado",
+      "iva": "0.01"
+    },
+    {
+      "row": 140,
+      "cabys_code": "0135925000000",
+      "cabys_name": "Naranjilla, fresca o refrigerada",
+      "iva": "0.01"
+    },
+    {
+      "row": 141,
+      "cabys_code": "0135926000000",
+      "cabys_name": "Níspero, fresco o refrigerado",
+      "iva": "0.13"
+    },
+    {
+      "row": 142,
+      "cabys_code": "0135927000000",
+      "cabys_name": "Tamarindo, fresco o refrigerado",
+      "iva": "0.01"
+    },
+    {
+      "row": 143,
+      "cabys_code": "0135929000000",
+      "cabys_name": "Pejibaye, fresco o refrigerado",
+      "iva": "0.01"
+    },
+    {
+      "row": 144,
+      "cabys_code": "0135930000000",
+      "cabys_name": "Pipa, fresca o refrigerada",
+      "iva": "0.13"
+    },
+    {
+      "row": 145,
+      "cabys_code": "0135931009900",
+      "cabys_name": "Pitahaya, fresca o refrigerada, n.c.p. (incluye sin cáscara)",
+      "iva": "0.13"
+    },
+    {
+      "row": 146,
+      "cabys_code": "0135935000000",
+      "cabys_name": "Uchuva, fresca o refrigerada",
+      "iva": "0.13"
+    },
+    {
+      "row": 147,
+      "cabys_code": "0135936000000",
+      "cabys_name": "Yuplón, fresco o refrigerado",
+      "iva": "0.13"
+    },
+    {
+      "row": 148,
+      "cabys_code": "0135937000000",
+      "cabys_name": "Zapote (mamey), fresco o refrigerado",
+      "iva": "0.13"
+    },
+    {
+      "row": 149,
+      "cabys_code": "0151002020100",
+      "cabys_name": "Papa blanca, fresca o refrigerada",
+      "iva": "0.01"
+    },
+    {
+      "row": 150,
+      "cabys_code": "0151002020200",
+      "cabys_name": "Papa roja, fresca o refrigerada",
+      "iva": "0.01"
+    },
+    {
+      "row": 151,
+      "cabys_code": "0151002020400",
+      "cabys_name": "Papa amarilla, fresca o refrigerada",
+      "iva": "0.01"
+    },
+    {
+      "row": 152,
+      "cabys_code": "0151002020700",
+      "cabys_name": "Papa mini, fresca o refrigerada",
+      "iva": "0.01"
+    },
+    {
+      "row": 153,
+      "cabys_code": "0151002020800",
+      "cabys_name": "Papa semillón, fresca o refrigerada",
+      "iva": "0.01"
+    },
+    {
+      "row": 154,
+      "cabys_code": "0151002029900",
+      "cabys_name": "Papa, fresca o refrigerada, n.c.p.",
+      "iva": "0.01"
+    },
+    {
+      "row": 155,
+      "cabys_code": "0152000010000",
+      "cabys_name": "Yuca (mandioca), fresca o refrigerada",
+      "iva": "0.01"
+    },
+    {
+      "row": 156,
+      "cabys_code": "0153001010000",
+      "cabys_name": "Camote (papa dulce) morado, fresco o refrigerado",
+      "iva": "0.01"
+    },
+    {
+      "row": 157,
+      "cabys_code": "0153099010000",
+      "cabys_name": "Camote (papa dulce), fresco o refrigerado, n.c.p.",
+      "iva": "0.01"
+    },
+    {
+      "row": 158,
+      "cabys_code": "0154001010000",
+      "cabys_name": "Ñame (dioscorea alata), fresco o refrigerado",
+      "iva": "0.01"
+    },
+    {
+      "row": 159,
+      "cabys_code": "0154002010000",
+      "cabys_name": "Yampí (dioscorea trifida), fresco o refrigerado",
+      "iva": "0.13"
+    },
+    {
+      "row": 160,
+      "cabys_code": "0159101010000",
+      "cabys_name": "Malanga, fresca o refrigerada",
+      "iva": "0.01"
+    },
+    {
+      "row": 161,
+      "cabys_code": "0159102010000",
+      "cabys_name": "Tiquizque, fresco o refrigerado",
+      "iva": "0.01"
+    },
+    {
+      "row": 162,
+      "cabys_code": "0159901010000",
+      "cabys_name": "Arracache, fresco o refrigerado",
+      "iva": "0.13"
+    },
+    {
+      "row": 163,
+      "cabys_code": "0165200000100",
+      "cabys_name": "Chile ají, seco, sin triturar ni pulverizar",
+      "iva": "0.13"
+    },
+    {
+      "row": 164,
+      "cabys_code": "0165200000200",
+      "cabys_name": "Chile de árbol, seco, en bruto",
+      "iva": "0.13"
+    },
+    {
+      "row": 165,
+      "cabys_code": "0165200000400",
+      "cabys_name": "Chile picante, seco, en bruto",
+      "iva": "0.13"
+    },
+    {
+      "row": 166,
+      "cabys_code": "0165200000500",
+      "cabys_name": "Chile habanero, seco, en bruto",
+      "iva": "0.13"
+    },
+    {
+      "row": 167,
+      "cabys_code": "0165200000600",
+      "cabys_name": "Chile jalapeño, seco, en bruto",
+      "iva": "0.13"
+    },
+    {
+      "row": 168,
+      "cabys_code": "0169901020000",
+      "cabys_name": "Azafrán (excepto orgánico), fresco o refrigerado",
+      "iva": "0.13"
+    },
+    {
+      "row": 169,
+      "cabys_code": "0169902020000",
+      "cabys_name": "Orégano (excepto orgánico), fresco o refrigerado",
+      "iva": "0.01"
+    },
+    {
+      "row": 170,
+      "cabys_code": "0169903020000",
+      "cabys_name": "Romero (excepto orgánico), fresco o refrigerado",
+      "iva": "0.13"
+    },
+    {
+      "row": 171,
+      "cabys_code": "0169904020000",
+      "cabys_name": "Cúrcuma (excepto orgánica), fresca o refrigerada",
+      "iva": "0.13"
+    },
+    {
+      "row": 172,
+      "cabys_code": "0169906020000",
+      "cabys_name": "Eneldo (excepto orgánico), fresco o refrigerado",
+      "iva": "0.13"
+    },
+    {
+      "row": 173,
+      "cabys_code": "0169907020000",
+      "cabys_name": "Hoja de laurel (excepto orgánica), fresca o refrigerada",
+      "iva": "0.13"
+    },
+    {
+      "row": 174,
+      "cabys_code": "0169908020000",
+      "cabys_name": "Tomillo (excepto orgánico), fresco o refrigerado",
+      "iva": "0.01"
+    },
+    {
+      "row": 175,
+      "cabys_code": "0193007010000",
+      "cabys_name": "Sábila, fresca o refrigerada",
+      "iva": "0.13"
+    },
+    {
+      "row": 176,
+      "cabys_code": "0193011010000",
+      "cabys_name": "Zacate de limón, fresco o refrigerado",
+      "iva": "0.13"
+    },
+    {
+      "row": 177,
+      "cabys_code": "0193012010000",
+      "cabys_name": "Menta, fresca o refrigerada",
+      "iva": "0.13"
+    },
+    {
+      "row": 178,
+      "cabys_code": "0193013010000",
+      "cabys_name": "Hierbabuena, fresca o refrigerada",
+      "iva": "0.01"
+    },
+    {
+      "row": 179,
+      "cabys_code": "0193020010000",
+      "cabys_name": "Manzanilla, fresca o refrigerada",
+      "iva": "0.01"
+    }
+  ]
+}
