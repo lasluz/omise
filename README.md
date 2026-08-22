@@ -52,6 +52,43 @@ corepack is no longer bundled). No Redis in development — Medusa falls back
 to in-memory event bus and workflow engine; the production Redis decision is
 deferred to a dedicated decision record before real orders are accepted.
 
+### Ports
+
+| Service | Port | Set by |
+|---|---|---|
+| Medusa backend (API + Admin at `/app`) | `9000` | Medusa default; `PORT` overrides |
+| Storefront | `8000` | `next dev -p 8000` in the storefront `package.json` |
+| Postgres | `5442` | `docker-compose.dev.yml` |
+
+These are the numbers every document, `.env.example` and CI job assumes. The
+storefront port is not a preference: `STORE_CORS` is pinned to `:8000` and the
+backend rejects a browser request from anywhere else.
+
+**If port 9000 is already taken** — a VPN client holding it on a tunnel
+interface is the usual cause, and Medusa fails to start with
+`EADDRINUSE: :::9000` — try binding loopback only first:
+
+```bash
+HOST=127.0.0.1 yarn workspace @omise/commerce dev
+```
+
+That resolves the VPN clash without moving the port, and is still reachable by
+cloudflared.
+
+**If you genuinely have to move the backend off 9000**, three files have to
+move together. Changing one and not the others is a silent failure: the
+storefront's server-side fetches go to a port nothing is listening on, and the
+only symptom is an empty catalog.
+
+1. `apps/commerce/.env` — add `PORT=9123` (any free port)
+2. `apps/commerce/.env` — add the new origin to `ADMIN_CORS` and `AUTH_CORS`,
+   or the Admin at `/app` cannot log in
+3. `apps/storefront/.env.local` — `MEDUSA_BACKEND_URL=http://localhost:9123`
+
+All three are local, gitignored files. **Never change the port in
+`.env.example`, `AGENTS.md`, the READMEs or CI** — those record the shared
+default, and editing them to match one machine breaks the next clone.
+
 ## Exposing the backend for payment webhooks
 
 ONVO delivers payment events by POSTing to a public URL, and the webhook — not
@@ -117,10 +154,8 @@ GlobalProtect) break quick tunnels in two ways:
   a network without the proxy, or a named tunnel on your own Cloudflare
   account.
 
-Separately, if Medusa fails to start with `EADDRINUSE: :::9000`, a VPN client
-may hold port 9000 on its own tunnel interface. Medusa binds all interfaces by
-default; `HOST=127.0.0.1 yarn workspace @omise/commerce dev` binds loopback
-only, which avoids the clash and is still reachable by cloudflared.
+Separately, the same VPN client may hold port 9000 itself and stop Medusa from
+starting at all — see [Ports](#ports) above.
 
 ## Branching model
 

@@ -40,6 +40,10 @@ The client is Pablo Quirós. He operates a warehouse in Mercado de Mayoreo, buys
 - Storefront: `8000` (not 3000 — `STORE_CORS` depends on this)
 - Postgres: `5442`
 
+These are the shared defaults. A machine that cannot use 9000 overrides it in
+its own gitignored `.env` files only — never in this file, a `.env.example` or
+CI. The procedure is in the root README under "Ports".
+
 **Commands:**
 ```
 yarn workspace @omise/commerce dev      # backend
