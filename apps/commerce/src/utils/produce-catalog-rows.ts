@@ -102,7 +102,14 @@ export interface ProductAdminRow {
 }
 
 export interface CatalogCounts {
+  /** Presentations — the number of ROWS, which is what the table shows. */
   total: number
+  /**
+   * Distinct products behind those rows. Not the same number: Papa and Tomate
+   * carry two presentations each (kilo and saco / kilo and bandeja), so the
+   * header has to say both or it contradicts what the owner counts.
+   */
+  products: number
   published: number
   /** Cannot be published yet — the initial-load backlog. */
   incomplete: number
@@ -314,6 +321,7 @@ export function countCatalog(rows: ProductAdminRow[]): CatalogCounts {
   const live = rows.filter((r) => !r.is_archived)
   return {
     total: live.length,
+    products: new Set(live.map((r) => r.product_id)).size,
     published: live.filter((r) => r.status === "published").length,
     incomplete: live.filter((r) => r.blockers.length > 0).length,
     without_price: live.filter((r) => r.prices.HOUSEHOLD === null).length,
